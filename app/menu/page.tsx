@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   IconCart,
+  IconChevronLeft,
+  IconChevronRight,
+  IconClose,
   IconMinus,
   IconPhone,
   IconPlus,
@@ -28,20 +31,22 @@ type Product = {
   description: string;
   price: number;
   unavailable?: boolean;
+  images?: string[];
+  ingredients?: string[];
 };
 
 const PRODUCTS: Product[] = [
-  { id: "b1", categoryId: "burgers", name: "Cheeseburger", description: "Steak, cheddar, salade, tomate", price: 12, unavailable: false },
-  { id: "b2", categoryId: "burgers", name: "Double Bacon", description: "Double steak, bacon, oignons frits", price: 14.5, unavailable: false },
-  { id: "b3", categoryId: "burgers", name: "Veggie", description: "Galette pois chiches, avocat", price: 11, unavailable: true },
-  { id: "t1", categoryId: "tacos", name: "Tacos Poulet", description: "Poulet mariné, frites, sauce au choix", price: 9.5, unavailable: false },
-  { id: "t2", categoryId: "tacos", name: "Tacos Merguez", description: "Merguez, frites, fromage", price: 10, unavailable: false },
-  { id: "t3", categoryId: "tacos", name: "Tacos Mixte", description: "Poulet + merguez, double frites", price: 12, unavailable: false },
-  { id: "bo1", categoryId: "boissons", name: "Coca-Cola", description: "33 cl", price: 2.5, unavailable: false },
-  { id: "bo2", categoryId: "boissons", name: "Orangina", description: "33 cl", price: 2.5, unavailable: false },
-  { id: "bo3", categoryId: "boissons", name: "Eau minérale", description: "50 cl", price: 1.5, unavailable: false },
-  { id: "d1", categoryId: "desserts", name: "Fondant chocolat", description: "Cœur coulant, boule glace", price: 6, unavailable: false },
-  { id: "d2", categoryId: "desserts", name: "Tarte au citron", description: "Maison", price: 5.5, unavailable: false },
+  { id: "b1", categoryId: "burgers", name: "Cheeseburger", description: "Steak, cheddar, salade, tomate", price: 12, unavailable: false, ingredients: ["Pain brioché", "Steak haché", "Cheddar", "Salade", "Tomate", "Oignons", "Sauce maison"], images: ["https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800", "https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=800"] },
+  { id: "b2", categoryId: "burgers", name: "Double Bacon", description: "Double steak, bacon, oignons frits", price: 14.5, unavailable: false, ingredients: ["Pain brioché", "Double steak", "Bacon", "Oignons frits", "Sauce barbecue", "Fromage"], images: ["https://images.unsplash.com/photo-1550547660-d9450f859349?w=800"] },
+  { id: "b3", categoryId: "burgers", name: "Veggie", description: "Galette pois chiches, avocat", price: 11, unavailable: true, ingredients: ["Pain aux céréales", "Galette pois chiches", "Avocat", "Concombre", "Yaourt", "Citron"], images: [] },
+  { id: "t1", categoryId: "tacos", name: "Tacos Poulet", description: "Poulet mariné, frites, sauce au choix", price: 9.5, unavailable: false, ingredients: ["Galette", "Poulet mariné", "Frites", "Fromage", "Sauce (algerienne / harissa / ketchup)"], images: ["https://images.unsplash.com/photo-1618040996337-12904dfac651?w=800"] },
+  { id: "t2", categoryId: "tacos", name: "Tacos Merguez", description: "Merguez, frites, fromage", price: 10, unavailable: false, ingredients: ["Galette", "Merguez", "Frites", "Fromage", "Sauce au choix"], images: [] },
+  { id: "t3", categoryId: "tacos", name: "Tacos Mixte", description: "Poulet + merguez, double frites", price: 12, unavailable: false, ingredients: ["Galette", "Poulet", "Merguez", "Double frites", "Fromage", "Sauce au choix"], images: [] },
+  { id: "bo1", categoryId: "boissons", name: "Coca-Cola", description: "33 cl", price: 2.5, unavailable: false, ingredients: ["Coca-Cola 33 cl"], images: [] },
+  { id: "bo2", categoryId: "boissons", name: "Orangina", description: "33 cl", price: 2.5, unavailable: false, ingredients: ["Orangina 33 cl"], images: [] },
+  { id: "bo3", categoryId: "boissons", name: "Eau minérale", description: "50 cl", price: 1.5, unavailable: false, ingredients: ["Eau minérale 50 cl"], images: [] },
+  { id: "d1", categoryId: "desserts", name: "Fondant chocolat", description: "Cœur coulant, boule glace", price: 6, unavailable: false, ingredients: ["Chocolat noir", "Beurre", "Œufs", "Farine", "Sucre", "Boule glace vanille"], images: ["https://images.unsplash.com/photo-1624353365286-3f8d62daad51?w=800"] },
+  { id: "d2", categoryId: "desserts", name: "Tarte au citron", description: "Maison", price: 5.5, unavailable: false, ingredients: ["Pâte sablée", "Crème citron", "Meringue", "Citron"], images: [] },
 ];
 
 function formatPrice(price: number): string {
@@ -504,11 +509,13 @@ function ProductCard({
   quantity,
   onAdd,
   onRemove,
+  onOpenDetail,
 }: {
   product: Product;
   quantity: number;
   onAdd: () => void;
   onRemove: () => void;
+  onOpenDetail: () => void;
 }) {
   const isUnavailable = product.unavailable ?? false;
   return (
@@ -517,7 +524,11 @@ function ProductCard({
         isUnavailable ? "opacity-60" : ""
       }`}
     >
-      <div className="min-w-0 flex-1">
+      <button
+        type="button"
+        onClick={onOpenDetail}
+        className="min-w-0 flex-1 text-left"
+      >
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="font-semibold text-[var(--menu-fg)]">{product.name}</h3>
           <span className="shrink-0 text-sm font-medium text-[var(--menu-fg)]">
@@ -532,8 +543,8 @@ function ProductCard({
             Indisponible
           </span>
         )}
-      </div>
-      <div className="flex shrink-0 items-center gap-0.5">
+      </button>
+      <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
         <button
           type="button"
           disabled={isUnavailable || quantity === 0}
@@ -560,12 +571,154 @@ function ProductCard({
   );
 }
 
+function ProductDetailView({
+  product,
+  quantity,
+  onAdd,
+  onRemove,
+  onClose,
+}: {
+  product: Product;
+  quantity: number;
+  onAdd: () => void;
+  onRemove: () => void;
+  onClose: () => void;
+}) {
+  const images = product.images?.length ? product.images : [null];
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const isUnavailable = product.unavailable ?? false;
+
+  const goPrev = () => setCurrentIndex((i) => (i <= 0 ? images.length - 1 : i - 1));
+  const goNext = () => setCurrentIndex((i) => (i >= images.length - 1 ? 0 : i + 1));
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex flex-col bg-[var(--menu-bg)]"
+      style={{ paddingTop: "env(safe-area-inset-top, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      aria-modal="true"
+      role="dialog"
+      aria-label={`Détail : ${product.name}`}
+    >
+      <header className="flex shrink-0 items-center justify-between px-[var(--menu-page-padding)] py-3 border-b border-[var(--menu-border)] bg-[var(--menu-surface)]">
+        <h2 className="text-lg font-semibold text-[var(--menu-fg)] truncate pr-2">{product.name}</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--menu-fg-muted)] hover:bg-[var(--menu-border)] hover:text-[var(--menu-fg)]"
+          aria-label="Fermer"
+        >
+          <IconClose />
+        </button>
+      </header>
+
+      <div className="flex-1 overflow-y-auto">
+        {/* Carrousel */}
+        <div className="relative aspect-[4/3] w-full shrink-0 bg-[var(--menu-border)]">
+          {images[currentIndex] ? (
+            <img
+              src={images[currentIndex]!}
+              alt={`${product.name} - photo ${currentIndex + 1}`}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-[var(--menu-fg-muted)] text-sm">
+              Photo non disponible
+            </div>
+          )}
+          {images.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={goPrev}
+                className="absolute left-2 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white hover:bg-black/60"
+                aria-label="Image précédente"
+              >
+                <IconChevronLeft />
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                className="absolute right-2 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white hover:bg-black/60"
+                aria-label="Image suivante"
+              >
+                <IconChevronRight />
+              </button>
+              <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5">
+                {images.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setCurrentIndex(i)}
+                    className={`h-1.5 rounded-full transition-all ${
+                      i === currentIndex ? "w-4 bg-white" : "w-1.5 bg-white/60"
+                    }`}
+                    aria-label={`Image ${i + 1}`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="px-[var(--menu-page-padding)] py-5">
+          <p className="text-sm text-[var(--menu-fg-muted)]">{product.description}</p>
+          <p className="mt-2 text-lg font-semibold text-[var(--menu-fg)]">{formatPrice(product.price)}</p>
+
+          {product.ingredients && product.ingredients.length > 0 && (
+            <div className="mt-6">
+              <h3 className="text-sm font-semibold text-[var(--menu-fg)] mb-2">Ingrédients</h3>
+              <ul className="space-y-1.5">
+                {product.ingredients.map((ing, i) => (
+                  <li key={i} className="flex items-center gap-2 text-sm text-[var(--menu-fg-muted)]">
+                    <span className="h-1 w-1 shrink-0 rounded-full bg-[var(--menu-accent)]" />
+                    {ing}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {isUnavailable && (
+            <p className="mt-4 text-sm font-medium text-amber-700">Ce produit est actuellement indisponible.</p>
+          )}
+
+          <div className="mt-6 flex items-center justify-between gap-4 rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-surface)] px-4 py-3">
+            <span className="text-sm font-medium text-[var(--menu-fg)]">Quantité</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isUnavailable || quantity === 0}
+                onClick={onRemove}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--menu-border)] text-[var(--menu-fg)] disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label={`Retirer ${product.name}`}
+              >
+                <IconMinus />
+              </button>
+              <span className="min-w-[2rem] text-center font-medium text-[var(--menu-fg)]">{quantity}</span>
+              <button
+                type="button"
+                disabled={isUnavailable}
+                onClick={onAdd}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--menu-border)] text-[var(--menu-fg)] disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label={`Ajouter ${product.name}`}
+              >
+                <IconPlus />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function MenuClientPage() {
   const [showStickyBar, setShowStickyBar] = useState(false);
   const [activeCategoryId, setActiveCategoryId] = useState<(typeof CATEGORIES)[number]["id"]>(CATEGORIES[0].id);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const [cart, setCart] = useState<Record<string, number>>({});
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
 
   const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
   const cartTotal = PRODUCTS.reduce(
@@ -731,6 +884,7 @@ export default function MenuClientPage() {
                         quantity={cart[product.id] ?? 0}
                         onAdd={() => addToCart(product.id)}
                         onRemove={() => removeFromCart(product.id)}
+                        onOpenDetail={() => setSelectedProductId(product.id)}
                       />
                     </li>
                   ))}
@@ -781,6 +935,20 @@ export default function MenuClientPage() {
           buildWhatsAppMessageFn={buildWhatsAppMessage}
           getWhatsAppOrderUrlFn={getWhatsAppOrderUrl}
         />
+
+        {selectedProductId && (() => {
+          const product = PRODUCTS.find((p) => p.id === selectedProductId);
+          if (!product) return null;
+          return (
+            <ProductDetailView
+              product={product}
+              quantity={cart[product.id] ?? 0}
+              onAdd={() => addToCart(product.id)}
+              onRemove={() => removeFromCart(product.id)}
+              onClose={() => setSelectedProductId(null)}
+            />
+          );
+        })()}
       </div>
     </div>
   );
