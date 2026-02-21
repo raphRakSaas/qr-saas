@@ -59,3 +59,33 @@ body {
 .menu-add-feedback {
   animation: menu-add-feedback 0.5s ease-out forwards;
 }
+
+/* Leaflet map (modal « Choisir sur la carte ») — styles minimaux si leaflet.css non chargé */
+.custom-pin {
+  background: none !important;
+  border: none !important;
+}
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  font: inherit;
+}
+.leaflet-container a {
+  color: inherit;
+}
+.leaflet-tile-pane {
+  z-index: 1;
+}
+.leaflet-overlay-pane {
+  z-index: 2;
+}
+.leaflet-marker-pane {
+  z-index: 3;
+}
+.leaflet-shadow-pane,
+.leaflet-marker-shadow-pane {
+  z-index: 4;
+}
+.leaflet-control-pane {
+  z-index: 5;
+}

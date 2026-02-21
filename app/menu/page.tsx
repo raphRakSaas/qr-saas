@@ -354,6 +354,219 @@ function ConfirmOrderModal({
   );
 }
 
+const LEAFLET_CSS_URL = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+
+/** Modal : carte avec pin déplaçable, confirmation → adresse (géocodage inverse). */
+function MapPickerModal({
+  open,
+  onClose,
+  onSelectAddress,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSelectAddress: (address: string) => void;
+}) {
+  const mapRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<{
+    map: { remove: () => void };
+    marker: { getLatLng: () => { lat: number; lng: number } };
+  } | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = LEAFLET_CSS_URL;
+    document.head.appendChild(link);
+    return () => {
+      link.remove();
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !mapRef.current) return;
+    let cancelled = false;
+    const defaultCenter: [number, number] = [48.8566, 2.3522];
+
+    const initMap = (center: [number, number]) => {
+      if (!mapRef.current || cancelled) return;
+      void import("leaflet").then((L) => {
+        if (cancelled) return;
+        if (!mapRef.current || cancelled) return;
+        const leaflet = L.default;
+        if (mapInstanceRef.current) {
+          mapInstanceRef.current.map.remove();
+          mapInstanceRef.current = null;
+        }
+        const map = leaflet.map(mapRef.current).setView(center, 15);
+        leaflet
+          .tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "© OpenStreetMap",
+          })
+          .addTo(map);
+        const pinIcon = leaflet.divIcon({
+          className: "custom-pin",
+          html: '<span style="font-size:28px;line-height:1">📍</span>',
+          iconSize: [32, 32],
+          iconAnchor: [16, 32],
+        });
+        const marker = leaflet.marker(center, { draggable: true, icon: pinIcon }).addTo(map);
+        mapInstanceRef.current = { map, marker };
+        requestAnimationFrame(() => {
+          map.invalidateSize();
+        });
+      });
+    };
+
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    const scheduleInit = (center: [number, number]) => {
+      timeoutId = setTimeout(() => {
+        if (!cancelled && mapRef.current) initMap(center);
+      }, 200);
+    };
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (!cancelled) scheduleInit([pos.coords.latitude, pos.coords.longitude]);
+        },
+        () => {
+          if (!cancelled) scheduleInit(defaultCenter);
+        },
+        { timeout: 3000, maximumAge: 60000 }
+      );
+    } else {
+      scheduleInit(defaultCenter);
+    }
+
+    return () => {
+      cancelled = true;
+      if (timeoutId != null) clearTimeout(timeoutId);
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.map.remove();
+        mapInstanceRef.current = null;
+      }
+    };
+  }, [open]);
+
+  const handleConfirm = useCallback(async () => {
+    const inst = mapInstanceRef.current;
+    if (!inst) return;
+    const { lat, lng } = inst.marker.getLatLng();
+    const coordsFallback = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+    const buildFromPhoton = (p: Record<string, string | undefined>) => {
+      const parts = [
+        p.street ?? p.name,
+        p.housenumber,
+        p.district,
+        p.postcode,
+        p.city,
+        p.state,
+        p.country,
+      ].filter(Boolean);
+      return parts.length > 0 ? parts.join(", ") : null;
+    };
+
+    let address: string | null = null;
+
+    // Photon en premier (mieux supporté en navigateur, pas bloqué par les extensions)
+    try {
+      const photonRes = await fetch(
+        `https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`
+      );
+      if (photonRes.ok) {
+        const geo = (await photonRes.json()) as {
+          features?: Array<{ properties?: Record<string, string> }>;
+        };
+        const feat = geo.features?.[0]?.properties;
+        if (feat && typeof feat === "object") {
+          address = buildFromPhoton(feat as Record<string, string | undefined>);
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    // Nominatim en secours (peut être bloqué par des extensions type bloqueur de pub)
+    if (!address) {
+      try {
+        const nominatimUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1`;
+        const res = await fetch(nominatimUrl, {
+          headers: {
+            "Accept-Language": "fr",
+            "User-Agent": "QrMenuSaaS/1.0 (menu client livraison; +https://github.com)",
+            ...(typeof window !== "undefined" && window.location?.origin
+              ? { Referer: window.location.origin + "/" }
+              : {}),
+          },
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            display_name?: string;
+            address?: Record<string, string>;
+          };
+          address = data.display_name?.trim() || null;
+          if (!address && data.address) {
+            const a = data.address;
+            const parts = [
+              a.road,
+              a.house_number,
+              a.suburb || a.neighbourhood || a.quarter,
+              a.postcode,
+              a.city || a.town || a.village || a.municipality,
+              a.country,
+            ].filter(Boolean);
+            address = parts.join(", ") || null;
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    onSelectAddress(address || coordsFallback);
+    onClose();
+  }, [onSelectAddress, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex flex-col bg-[var(--menu-surface)]"
+      style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+      aria-modal="true"
+      role="dialog"
+      aria-label="Choisir l'adresse sur la carte"
+    >
+      <header className="flex shrink-0 items-center justify-between border-b border-[var(--menu-border)] px-4 py-3">
+        <h2 className="text-lg font-semibold text-[var(--menu-fg)]">Choisir sur la carte</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--menu-fg-muted)] hover:bg-[var(--menu-border)]"
+          aria-label="Fermer"
+        >
+          <IconClose />
+        </button>
+      </header>
+      <div ref={mapRef} className="min-h-[300px] flex-1 w-full bg-[var(--menu-border)]" style={{ minHeight: "50vh" }} />
+      <div className="shrink-0 border-t border-[var(--menu-border)] p-4">
+        <p className="mb-2 text-sm text-[var(--menu-fg-muted)]">
+          Déplacez le pin sur l&apos;emplacement de livraison, puis confirmez.
+        </p>
+        <button
+          type="button"
+          onClick={handleConfirm}
+          className="w-full rounded-[var(--menu-radius)] bg-[var(--menu-accent)] py-3 text-sm font-medium text-white transition-colors hover:bg-[var(--menu-accent-hover)]"
+        >
+          Confirmer cette adresse
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function CartSheet({
   open,
   onClose,
@@ -395,6 +608,38 @@ function CartSheet({
   const [orderType, setOrderType] = useState<(typeof ORDER_TYPES)[number]["id"]>("sur_place");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showMapPicker, setShowMapPicker] = useState(false);
+  const [locating, setLocating] = useState(false);
+
+  const handleLocateMe = useCallback(() => {
+    if (!navigator.geolocation) {
+      setDeliveryAddress((prev) => prev || "Géolocalisation non supportée");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
+            { headers: { "Accept-Language": "fr", "User-Agent": "QrMenuSaaS/1.0" } }
+          );
+          const data = (await res.json()) as { display_name?: string };
+          const address = data.display_name ?? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+          setDeliveryAddress(address);
+        } catch {
+          setDeliveryAddress(`${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
+        } finally {
+          setLocating(false);
+        }
+      },
+      () => {
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }, []);
 
   const cartEntries = products
     .filter((p) => (cart[p.id] ?? 0) > 0)
@@ -513,6 +758,30 @@ function CartSheet({
                       placeholder="Adresse complète"
                       className="w-full rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-bg)] px-3 py-2.5 text-sm text-[var(--menu-fg)] placeholder:text-[var(--menu-fg-muted)]"
                     />
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleLocateMe}
+                        disabled={locating}
+                        className="inline-flex items-center gap-1.5 rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-surface)] px-3 py-2 text-xs font-medium text-[var(--menu-fg)] disabled:opacity-60"
+                      >
+                        {locating ? (
+                          "Localisation…"
+                        ) : (
+                          <>
+                            <IconMapPin className="h-3.5 w-3.5" />
+                            Me localiser
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowMapPicker(true)}
+                        className="inline-flex items-center gap-1.5 rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-surface)] px-3 py-2 text-xs font-medium text-[var(--menu-fg)]"
+                      >
+                        Choisir sur la carte
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -528,10 +797,13 @@ function CartSheet({
             </p>
             <button
               type="button"
+              disabled={orderType === "livraison" && !deliveryAddress.trim()}
               onClick={() => setShowConfirmModal(true)}
-              className="w-full min-h-[44px] rounded-[var(--menu-radius)] bg-[var(--menu-accent)] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--menu-accent-hover)]"
+              className="w-full min-h-[44px] rounded-[var(--menu-radius)] bg-[var(--menu-accent)] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--menu-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Commander sur WhatsApp
+              {orderType === "livraison" && !deliveryAddress.trim()
+                ? "Renseignez l'adresse de livraison"
+                : "Commander sur WhatsApp"}
             </button>
           </div>
         )}
@@ -561,6 +833,15 @@ function CartSheet({
           setShowConfirmModal(false);
           onClose();
           window.location.href = url;
+        }}
+      />
+
+      <MapPickerModal
+        open={showMapPicker}
+        onClose={() => setShowMapPicker(false)}
+        onSelectAddress={(address) => {
+          setDeliveryAddress(address);
+          setShowMapPicker(false);
         }}
       />
     </div>
@@ -1199,6 +1480,29 @@ export default function MenuClientPage() {
     if (isSearchOpen) searchInputRef.current?.focus();
   }, [isSearchOpen]);
 
+  const closeProductDetail = useCallback(() => {
+    if (typeof window !== "undefined" && window.history.state?.productDetail) {
+      window.history.back();
+    } else {
+      setSelectedProductId(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!selectedProductId) return;
+    window.history.pushState(
+      { productDetail: selectedProductId },
+      "",
+      window.location.href
+    );
+  }, [selectedProductId]);
+
+  useEffect(() => {
+    const handlePopState = () => setSelectedProductId(null);
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
   const categoryIds = searchQuery.trim() ? categoriesWithProducts.map((c) => c.id) : CATEGORIES.map((c) => c.id);
 
   useEffect(() => {
@@ -1636,7 +1940,7 @@ export default function MenuClientPage() {
               quantity={cart[product.id] ?? 0}
               onAdd={() => addToCart(product.id)}
               onRemove={() => removeFromCart(product.id)}
-              onClose={() => setSelectedProductId(null)}
+              onClose={closeProductDetail}
             />
           );
         })()}
