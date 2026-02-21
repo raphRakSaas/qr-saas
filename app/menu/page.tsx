@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { categories, products, restaurant } from "./data";
+import type { Product } from "./data";
 import {
   IconCart,
   IconChevronLeft,
@@ -13,41 +15,10 @@ import {
   IconWhatsApp,
 } from "./icons";
 
-const RESTAURANT_NAME = "Nom du restaurant";
-const RESTAURANT_WHATSAPP_NUMBER = "262692828074"; // sans +, ex: 33612345678
 const STICKY_SCROLL_THRESHOLD = 100;
 
-const CATEGORIES = [
-  { id: "burgers", label: "Burgers" },
-  { id: "tacos", label: "Tacos" },
-  { id: "boissons", label: "Boissons" },
-  { id: "desserts", label: "Desserts" },
-] as const;
-
-type Product = {
-  id: string;
-  categoryId: string;
-  name: string;
-  description: string;
-  price: number;
-  unavailable?: boolean;
-  images?: string[];
-  ingredients?: string[];
-};
-
-const PRODUCTS: Product[] = [
-  { id: "b1", categoryId: "burgers", name: "Cheeseburger", description: "Steak, cheddar, salade, tomate", price: 12, unavailable: false, ingredients: ["Pain brioché", "Steak haché", "Cheddar", "Salade", "Tomate", "Oignons", "Sauce maison"], images: ["https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800", "https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=800"] },
-  { id: "b2", categoryId: "burgers", name: "Double Bacon", description: "Double steak, bacon, oignons frits", price: 14.5, unavailable: false, ingredients: ["Pain brioché", "Double steak", "Bacon", "Oignons frits", "Sauce barbecue", "Fromage"], images: ["https://images.unsplash.com/photo-1550547660-d9450f859349?w=800"] },
-  { id: "b3", categoryId: "burgers", name: "Veggie", description: "Galette pois chiches, avocat", price: 11, unavailable: true, ingredients: ["Pain aux céréales", "Galette pois chiches", "Avocat", "Concombre", "Yaourt", "Citron"], images: [] },
-  { id: "t1", categoryId: "tacos", name: "Tacos Poulet", description: "Poulet mariné, frites, sauce au choix", price: 9.5, unavailable: false, ingredients: ["Galette", "Poulet mariné", "Frites", "Fromage", "Sauce (algerienne / harissa / ketchup)"], images: ["https://images.unsplash.com/photo-1618040996337-12904dfac651?w=800"] },
-  { id: "t2", categoryId: "tacos", name: "Tacos Merguez", description: "Merguez, frites, fromage", price: 10, unavailable: false, ingredients: ["Galette", "Merguez", "Frites", "Fromage", "Sauce au choix"], images: [] },
-  { id: "t3", categoryId: "tacos", name: "Tacos Mixte", description: "Poulet + merguez, double frites", price: 12, unavailable: false, ingredients: ["Galette", "Poulet", "Merguez", "Double frites", "Fromage", "Sauce au choix"], images: [] },
-  { id: "bo1", categoryId: "boissons", name: "Coca-Cola", description: "33 cl", price: 2.5, unavailable: false, ingredients: ["Coca-Cola 33 cl"], images: [] },
-  { id: "bo2", categoryId: "boissons", name: "Orangina", description: "33 cl", price: 2.5, unavailable: false, ingredients: ["Orangina 33 cl"], images: [] },
-  { id: "bo3", categoryId: "boissons", name: "Eau minérale", description: "50 cl", price: 1.5, unavailable: false, ingredients: ["Eau minérale 50 cl"], images: [] },
-  { id: "d1", categoryId: "desserts", name: "Fondant chocolat", description: "Cœur coulant, boule glace", price: 6, unavailable: false, ingredients: ["Chocolat noir", "Beurre", "Œufs", "Farine", "Sucre", "Boule glace vanille"], images: ["https://images.unsplash.com/photo-1624353365286-3f8d62daad51?w=800"] },
-  { id: "d2", categoryId: "desserts", name: "Tarte au citron", description: "Maison", price: 5.5, unavailable: false, ingredients: ["Pâte sablée", "Crème citron", "Meringue", "Citron"], images: [] },
-];
+/** Catégories pour les chips (id + label), tri conservé depuis data */
+const CATEGORIES = categories.map((c) => ({ id: c.id, label: c.label }));
 
 function formatPrice(price: number): string {
   return new Intl.NumberFormat("fr-FR", {
@@ -714,14 +685,14 @@ function ProductDetailView({
 
 export default function MenuClientPage() {
   const [showStickyBar, setShowStickyBar] = useState(false);
-  const [activeCategoryId, setActiveCategoryId] = useState<(typeof CATEGORIES)[number]["id"]>(CATEGORIES[0].id);
+  const [activeCategoryId, setActiveCategoryId] = useState<string>(CATEGORIES[0]?.id ?? "");
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const [cart, setCart] = useState<Record<string, number>>({});
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
 
   const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
-  const cartTotal = PRODUCTS.reduce(
+  const cartTotal = products.reduce(
     (sum, p) => sum + (cart[p.id] ?? 0) * p.price,
     0
   );
@@ -746,7 +717,7 @@ export default function MenuClientPage() {
   }, []);
 
   const scrollToCategory = useCallback((id: string) => {
-    setActiveCategoryId(id as (typeof CATEGORIES)[number]["id"]);
+    setActiveCategoryId(id);
     const el = sectionRefs.current[id] ?? document.getElementById(`category-${id}`);
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
@@ -779,7 +750,7 @@ export default function MenuClientPage() {
                 className="truncate text-base font-semibold text-[var(--menu-fg)]"
                 style={{ fontFamily: "var(--font-heading)" }}
               >
-                {RESTAURANT_NAME}
+                {restaurant.name}
               </span>
               <div className="flex shrink-0 items-center gap-1">
                 <button
@@ -820,34 +791,40 @@ export default function MenuClientPage() {
             className="text-[22px] font-semibold leading-tight tracking-tight text-[var(--menu-fg)] sm:text-[26px]"
             style={{ fontFamily: "var(--font-heading)" }}
           >
-            {RESTAURANT_NAME}
+            {restaurant.name}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
-              Ouvert
+            <span
+              className={`rounded px-2 py-0.5 text-xs font-medium ${
+                restaurant.isOpen ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
+              }`}
+            >
+              {restaurant.isOpen ? "Ouvert" : "Fermé"}
             </span>
             <span className="text-xs text-[var(--menu-fg-muted)]">
-              Réponse WhatsApp ~ 5 min
+              Réponse WhatsApp ~ {restaurant.responseTimeMinutes} min
             </span>
           </div>
           <p className="mt-3 text-sm text-[var(--menu-fg-muted)]">
-            Adresse · Horaires
+            {restaurant.address} · {restaurant.hours}
           </p>
           <div className="mt-4 flex gap-3">
-            <button
-              type="button"
+            <a
+              href={`tel:${restaurant.phone}`}
               className="flex items-center gap-2 rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-surface)] px-4 py-2.5 text-sm font-medium text-[var(--menu-fg)]"
             >
               <IconPhone />
               Appeler
-            </button>
-            <button
-              type="button"
+            </a>
+            <a
+              href={`https://wa.me/${restaurant.whatsappNumber.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="flex items-center gap-2 rounded-[var(--menu-radius)] bg-[var(--menu-accent)] px-4 py-2.5 text-sm font-medium text-white"
             >
               <IconWhatsApp />
               WhatsApp
-            </button>
+            </a>
           </div>
         </header>
 
@@ -863,7 +840,7 @@ export default function MenuClientPage() {
         {/* D. Sections produits — une section par catégorie */}
         <main className="px-[var(--menu-page-padding)] pb-8 pt-6">
           {CATEGORIES.map((cat) => {
-            const products = PRODUCTS.filter((p) => p.categoryId === cat.id);
+            const categoryProducts = products.filter((p) => p.categoryId === cat.id);
             return (
               <section
                 key={cat.id}
@@ -877,7 +854,7 @@ export default function MenuClientPage() {
                   {cat.label}
                 </h2>
                 <ul className="flex flex-col gap-2">
-                  {products.map((product) => (
+                  {categoryProducts.map((product) => (
                     <li key={product.id}>
                       <ProductCard
                         product={product}
@@ -925,9 +902,9 @@ export default function MenuClientPage() {
           onClose={closeCart}
           cart={cart}
           cartTotal={cartTotal}
-          products={PRODUCTS}
-          restaurantName={RESTAURANT_NAME}
-          whatsappNumber={RESTAURANT_WHATSAPP_NUMBER}
+          products={products}
+          restaurantName={restaurant.name}
+          whatsappNumber={restaurant.whatsappNumber}
           onClear={clearCart}
           onRemove={removeFromCart}
           onAdd={addToCart}
@@ -937,7 +914,7 @@ export default function MenuClientPage() {
         />
 
         {selectedProductId && (() => {
-          const product = PRODUCTS.find((p) => p.id === selectedProductId);
+          const product = products.find((p) => p.id === selectedProductId);
           if (!product) return null;
           return (
             <ProductDetailView
