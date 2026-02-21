@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IconCart, IconPhone, IconSearch, IconWhatsApp } from "./icons";
+import {
+  IconCart,
+  IconMinus,
+  IconPhone,
+  IconPlus,
+  IconSearch,
+  IconWhatsApp,
+} from "./icons";
 
 const RESTAURANT_NAME = "Nom du restaurant";
 const STICKY_SCROLL_THRESHOLD = 100;
@@ -12,6 +19,38 @@ const CATEGORIES = [
   { id: "boissons", label: "Boissons" },
   { id: "desserts", label: "Desserts" },
 ] as const;
+
+type Product = {
+  id: string;
+  categoryId: string;
+  name: string;
+  description: string;
+  price: number;
+  unavailable?: boolean;
+};
+
+const PRODUCTS: Product[] = [
+  { id: "b1", categoryId: "burgers", name: "Cheeseburger", description: "Steak, cheddar, salade, tomate", price: 12, unavailable: false },
+  { id: "b2", categoryId: "burgers", name: "Double Bacon", description: "Double steak, bacon, oignons frits", price: 14.5, unavailable: false },
+  { id: "b3", categoryId: "burgers", name: "Veggie", description: "Galette pois chiches, avocat", price: 11, unavailable: true },
+  { id: "t1", categoryId: "tacos", name: "Tacos Poulet", description: "Poulet mariné, frites, sauce au choix", price: 9.5, unavailable: false },
+  { id: "t2", categoryId: "tacos", name: "Tacos Merguez", description: "Merguez, frites, fromage", price: 10, unavailable: false },
+  { id: "t3", categoryId: "tacos", name: "Tacos Mixte", description: "Poulet + merguez, double frites", price: 12, unavailable: false },
+  { id: "bo1", categoryId: "boissons", name: "Coca-Cola", description: "33 cl", price: 2.5, unavailable: false },
+  { id: "bo2", categoryId: "boissons", name: "Orangina", description: "33 cl", price: 2.5, unavailable: false },
+  { id: "bo3", categoryId: "boissons", name: "Eau minérale", description: "50 cl", price: 1.5, unavailable: false },
+  { id: "d1", categoryId: "desserts", name: "Fondant chocolat", description: "Cœur coulant, boule glace", price: 6, unavailable: false },
+  { id: "d2", categoryId: "desserts", name: "Tarte au citron", description: "Maison", price: 5.5, unavailable: false },
+];
+
+function formatPrice(price: number): string {
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(price);
+}
 
 function CategoryChips({
   categories,
@@ -50,11 +89,93 @@ function CategoryChips({
   );
 }
 
+function ProductCard({
+  product,
+  quantity,
+  onAdd,
+  onRemove,
+}: {
+  product: Product;
+  quantity: number;
+  onAdd: () => void;
+  onRemove: () => void;
+}) {
+  const isUnavailable = product.unavailable ?? false;
+  return (
+    <article
+      className={`flex items-center gap-3 rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-surface)] px-3 py-3 transition-opacity ${
+        isUnavailable ? "opacity-60" : ""
+      }`}
+    >
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="font-semibold text-[var(--menu-fg)]">{product.name}</h3>
+          <span className="shrink-0 text-sm font-medium text-[var(--menu-fg)]">
+            {formatPrice(product.price)}
+          </span>
+        </div>
+        <p className="mt-0.5 truncate text-[13px] leading-snug text-[var(--menu-fg-muted)]">
+          {product.description}
+        </p>
+        {isUnavailable && (
+          <span className="mt-1 inline-block text-xs font-medium text-amber-700">
+            Indisponible
+          </span>
+        )}
+      </div>
+      <div className="flex shrink-0 items-center gap-0.5">
+        <button
+          type="button"
+          disabled={isUnavailable || quantity === 0}
+          onClick={onRemove}
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-fg)] transition-colors hover:bg-[var(--menu-border)] disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label={`Retirer ${product.name}`}
+        >
+          <IconMinus />
+        </button>
+        <span className="min-w-[1.75rem] text-center text-sm font-medium text-[var(--menu-fg)]">
+          {quantity}
+        </span>
+        <button
+          type="button"
+          disabled={isUnavailable}
+          onClick={onAdd}
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-fg)] transition-colors hover:bg-[var(--menu-border)] disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label={`Ajouter ${product.name}`}
+        >
+          <IconPlus />
+        </button>
+      </div>
+    </article>
+  );
+}
+
 export default function MenuClientPage() {
   const [showStickyBar, setShowStickyBar] = useState(false);
   const [activeCategoryId, setActiveCategoryId] = useState(CATEGORIES[0].id);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
-  const cartCount = 0;
+  const [cart, setCart] = useState<Record<string, number>>({});
+
+  const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
+  const cartTotal = PRODUCTS.reduce(
+    (sum, p) => sum + (cart[p.id] ?? 0) * p.price,
+    0
+  );
+
+  const addToCart = useCallback((productId: string) => {
+    setCart((prev) => ({ ...prev, [productId]: (prev[productId] ?? 0) + 1 }));
+  }, []);
+  const removeFromCart = useCallback((productId: string) => {
+    setCart((prev) => {
+      const n = (prev[productId] ?? 0) - 1;
+      if (n <= 0) {
+        const next = { ...prev };
+        delete next[productId];
+        return next;
+      }
+      return { ...prev, [productId]: n };
+    });
+  }, []);
 
   const scrollToCategory = useCallback((id: string) => {
     setActiveCategoryId(id);
@@ -172,23 +293,35 @@ export default function MenuClientPage() {
 
         {/* D. Sections produits — une section par catégorie */}
         <main className="px-[var(--menu-page-padding)] pb-8 pt-6">
-          {CATEGORIES.map((cat) => (
-            <section
-              key={cat.id}
-              id={`category-${cat.id}`}
-              className="scroll-mt-[140px] pb-10"
-              ref={(el) => {
-                sectionRefs.current[cat.id] = el;
-              }}
-            >
-              <h2 className="mb-4 text-lg font-semibold text-[var(--menu-fg)]">
-                {cat.label}
-              </h2>
-              <div className="rounded-[var(--menu-radius)] border border-dashed border-[var(--menu-border)] py-8 text-center text-sm text-[var(--menu-fg-muted)]">
-                Produits à venir
-              </div>
-            </section>
-          ))}
+          {CATEGORIES.map((cat) => {
+            const products = PRODUCTS.filter((p) => p.categoryId === cat.id);
+            return (
+              <section
+                key={cat.id}
+                id={`category-${cat.id}`}
+                className="scroll-mt-[140px] pb-10"
+                ref={(el) => {
+                  sectionRefs.current[cat.id] = el;
+                }}
+              >
+                <h2 className="mb-4 text-lg font-semibold text-[var(--menu-fg)]">
+                  {cat.label}
+                </h2>
+                <ul className="flex flex-col gap-2">
+                  {products.map((product) => (
+                    <li key={product.id}>
+                      <ProductCard
+                        product={product}
+                        quantity={cart[product.id] ?? 0}
+                        onAdd={() => addToCart(product.id)}
+                        onRemove={() => removeFromCart(product.id)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         </main>
 
         {/* E. Bottom bar — fixe en bas */}
@@ -199,14 +332,16 @@ export default function MenuClientPage() {
           }}
         >
           <span className="text-sm font-medium text-[var(--menu-fg)]">
-            Total: 0,00 €
+            Total: {formatPrice(cartTotal)}
           </span>
           <button
             type="button"
-            disabled
-            className="min-h-[44px] flex-1 max-w-[240px] rounded-[var(--menu-radius)] bg-[var(--menu-border)] py-2.5 text-sm font-medium text-[var(--menu-fg-muted)] disabled:cursor-not-allowed"
+            disabled={cartCount === 0}
+            className="min-h-[44px] flex-1 max-w-[240px] rounded-[var(--menu-radius)] bg-[var(--menu-accent)] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--menu-accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--menu-border)] disabled:text-[var(--menu-fg-muted)]"
           >
-            Choisissez au moins 1 article
+            {cartCount === 0
+              ? "Choisissez au moins 1 article"
+              : "Commander sur WhatsApp"}
           </button>
         </footer>
       </div>
