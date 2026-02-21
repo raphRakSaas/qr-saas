@@ -796,18 +796,19 @@ function ProductDetailView({
       role="dialog"
       aria-label={`Détail : ${product.name}`}
     >
-      <header className="flex shrink-0 items-center gap-3 border-b border-[var(--menu-border)] bg-[var(--menu-surface)] px-3 py-3">
+      {/* Header sobre */}
+      <header className="flex shrink-0 items-center gap-3 border-b border-[var(--menu-border)] bg-[var(--menu-surface)] px-4 py-3 shadow-sm">
         <button
           type="button"
           onClick={onClose}
-          className="flex shrink-0 items-center gap-1.5 rounded-[var(--menu-radius)] px-2 py-2 text-sm font-medium text-[var(--menu-fg-muted)] transition-colors hover:bg-[var(--menu-border)] hover:text-[var(--menu-fg)]"
+          className="flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-2 text-sm font-medium text-[var(--menu-fg-muted)] transition-colors hover:bg-[var(--menu-border)] hover:text-[var(--menu-fg)]"
           aria-label="Retour au menu"
         >
-          <IconChevronLeft />
+          <IconChevronLeft className="h-5 w-5" />
           <span>Retour</span>
         </button>
         <h2
-          className="min-w-0 flex-1 truncate text-base font-semibold text-[var(--menu-fg)]"
+          className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight text-[var(--menu-fg)]"
           style={{ fontFamily: "var(--font-heading)" }}
         >
           {product.name}
@@ -815,8 +816,8 @@ function ProductDetailView({
       </header>
 
       <div className="flex-1 overflow-y-auto">
-        {/* Carrousel */}
-        <div className="relative aspect-[4/3] w-full shrink-0 bg-[var(--menu-border)]">
+        {/* Carrousel — coins arrondis en bas, image plus immersive */}
+        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-[var(--menu-border)]">
           {images[currentIndex] ? (
             <img
               src={images[currentIndex]!}
@@ -824,36 +825,38 @@ function ProductDetailView({
               className="h-full w-full object-cover"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center text-[var(--menu-fg-muted)] text-sm">
+            <div className="flex h-full w-full items-center justify-center text-sm text-[var(--menu-fg-muted)]">
               Photo non disponible
             </div>
           )}
+          {/* Overlay léger en bas pour lisible les points */}
           {images.length > 1 && (
             <>
+              <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
               <button
                 type="button"
                 onClick={goPrev}
-                className="absolute left-2 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white hover:bg-black/60"
+                className="absolute left-3 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-[var(--menu-fg)] shadow-md transition-transform active:scale-95 hover:bg-white"
                 aria-label="Image précédente"
               >
-                <IconChevronLeft />
+                <IconChevronLeft className="h-6 w-6" />
               </button>
               <button
                 type="button"
                 onClick={goNext}
-                className="absolute right-2 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white hover:bg-black/60"
+                className="absolute right-3 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-[var(--menu-fg)] shadow-md transition-transform active:scale-95 hover:bg-white"
                 aria-label="Image suivante"
               >
-                <IconChevronRight />
+                <IconChevronRight className="h-6 w-6" />
               </button>
-              <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5">
+              <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-2">
                 {images.map((_, i) => (
                   <button
                     key={i}
                     type="button"
                     onClick={() => setCurrentIndex(i)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      i === currentIndex ? "w-4 bg-white" : "w-1.5 bg-white/60"
+                    className={`h-2 rounded-full transition-all duration-200 ${
+                      i === currentIndex ? "w-5 bg-white shadow" : "w-2 bg-white/60 hover:bg-white/80"
                     }`}
                     aria-label={`Image ${i + 1}`}
                   />
@@ -863,17 +866,29 @@ function ProductDetailView({
           )}
         </div>
 
-        <div className="px-[var(--menu-page-padding)] py-5">
-          <p className="text-sm text-[var(--menu-fg-muted)]">{product.description}</p>
-          <p className="mt-2 text-lg font-semibold text-[var(--menu-fg)]">{formatPrice(product.price)}</p>
+        {/* Contenu — plus d’air, hiérarchie claire */}
+        <div className="px-[var(--menu-page-padding)] pb-6 pt-6">
+          {/* Prix en évidence */}
+          <p className="text-2xl font-bold tracking-tight text-[var(--menu-fg)]">
+            {formatPrice(product.price)}
+          </p>
+          <p className="mt-3 leading-relaxed text-[15px] text-[var(--menu-fg-muted)]">
+            {product.description}
+          </p>
 
+          {/* Ingrédients — bloc dédié */}
           {product.ingredients && product.ingredients.length > 0 && (
-            <div className="mt-6">
-              <h3 className="text-sm font-semibold text-[var(--menu-fg)] mb-2">Ingrédients</h3>
-              <ul className="space-y-1.5">
+            <div className="mt-8">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--menu-fg-muted)]">
+                Ingrédients
+              </h3>
+              <ul className="rounded-xl border border-[var(--menu-border)] bg-[var(--menu-surface)] p-4 shadow-sm">
                 {product.ingredients.map((ing, i) => (
-                  <li key={i} className="flex items-center gap-2 text-sm text-[var(--menu-fg-muted)]">
-                    <span className="h-1 w-1 shrink-0 rounded-full bg-[var(--menu-accent)]" />
+                  <li
+                    key={i}
+                    className="flex items-center gap-3 py-2 text-[15px] text-[var(--menu-fg)] first:pt-0 last:pb-0 [&:not(:last-child)]:border-b [&:not(:last-child)]:border-[var(--menu-border)]"
+                  >
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--menu-accent)]" />
                     {ing}
                   </li>
                 ))}
@@ -882,30 +897,37 @@ function ProductDetailView({
           )}
 
           {isUnavailable && (
-            <p className="mt-4 text-sm font-medium text-amber-700">Ce produit est actuellement indisponible.</p>
+            <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+              <p className="text-sm font-medium text-amber-800">
+                Ce produit est actuellement indisponible.
+              </p>
+            </div>
           )}
 
-          <div className="mt-6 flex items-center justify-between gap-4 rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-surface)] px-4 py-3">
-            <span className="text-sm font-medium text-[var(--menu-fg)]">Quantité</span>
-            <div className="flex items-center gap-2">
+          {/* Quantité — bloc tactile bien visible */}
+          <div className="mt-8 flex items-center justify-between gap-4 rounded-2xl border-2 border-[var(--menu-border)] bg-[var(--menu-surface)] px-5 py-4 shadow-sm">
+            <span className="text-base font-semibold text-[var(--menu-fg)]">Quantité</span>
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 disabled={isUnavailable || quantity === 0}
                 onClick={onRemove}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--menu-border)] text-[var(--menu-fg)] disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[var(--menu-border)] bg-[var(--menu-bg)] text-[var(--menu-fg)] transition-colors hover:border-[var(--menu-accent)] hover:bg-[var(--menu-border)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[var(--menu-border)] disabled:hover:bg-[var(--menu-bg)]"
                 aria-label={`Retirer ${product.name}`}
               >
-                <IconMinus />
+                <IconMinus className="h-5 w-5" />
               </button>
-              <span className="min-w-[2rem] text-center font-medium text-[var(--menu-fg)]">{quantity}</span>
+              <span className="min-w-[2.5rem] text-center text-lg font-bold text-[var(--menu-fg)]">
+                {quantity}
+              </span>
               <button
                 type="button"
                 disabled={isUnavailable}
                 onClick={onAdd}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--menu-border)] text-[var(--menu-fg)] disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[var(--menu-accent)] bg-[var(--menu-accent)] text-white transition-colors hover:bg-[var(--menu-accent-hover)] hover:border-[var(--menu-accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed"
                 aria-label={`Ajouter ${product.name}`}
               >
-                <IconPlus />
+                <IconPlus className="h-5 w-5" />
               </button>
             </div>
           </div>
