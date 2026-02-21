@@ -89,6 +89,194 @@ function CategoryChips({
   );
 }
 
+const ORDER_TYPES = [
+  { id: "sur_place", label: "Sur place" },
+  { id: "emporter", label: "À emporter" },
+  { id: "livraison", label: "Livraison" },
+] as const;
+
+function CartSheet({
+  open,
+  onClose,
+  cart,
+  cartTotal,
+  products,
+  onClear,
+  onRemove,
+  onAdd,
+  formatPriceFn,
+}: {
+  open: boolean;
+  onClose: () => void;
+  cart: Record<string, number>;
+  cartTotal: number;
+  products: Product[];
+  onClear: () => void;
+  onRemove: (id: string) => void;
+  onAdd: (id: string) => void;
+  formatPriceFn: (n: number) => string;
+}) {
+  const [orderType, setOrderType] = useState<(typeof ORDER_TYPES)[number]["id"]>("sur_place");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [note, setNote] = useState("");
+
+  const cartEntries = products
+    .filter((p) => (cart[p.id] ?? 0) > 0)
+    .map((p) => ({ product: p, qty: cart[p.id] ?? 0 }));
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-30 flex flex-col justify-end"
+      aria-modal="true"
+      aria-label="Panier"
+      role="dialog"
+    >
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/40 transition-opacity"
+        onClick={onClose}
+        aria-label="Fermer le panier"
+      />
+      <div
+        className="relative z-10 flex max-h-[85vh] flex-col rounded-t-2xl bg-[var(--menu-surface)] shadow-[0_-4px_20px_rgba(0,0,0,0.15)] transition-transform duration-300 ease-out"
+        style={{
+          paddingBottom: "calc(24px + env(safe-area-inset-bottom, 0px))",
+        }}
+      >
+        <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[var(--menu-border)]" />
+        <div className="flex-1 overflow-y-auto px-[var(--menu-page-padding)] pt-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-[var(--menu-fg)]">Panier</h2>
+            {cartEntries.length > 0 && (
+              <button
+                type="button"
+                onClick={onClear}
+                className="text-sm font-medium text-[var(--menu-fg-muted)] underline hover:text-[var(--menu-fg)]"
+              >
+                Vider
+              </button>
+            )}
+          </div>
+
+          {cartEntries.length === 0 ? (
+            <p className="py-8 text-center text-sm text-[var(--menu-fg-muted)]">
+              Votre panier est vide
+            </p>
+          ) : (
+            <>
+              <ul className="mt-4 space-y-3">
+                {cartEntries.map(({ product, qty }) => (
+                  <li
+                    key={product.id}
+                    className="flex items-center justify-between gap-3 border-b border-[var(--menu-border)] pb-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-[var(--menu-fg)]">
+                        {qty}× {product.name}
+                      </p>
+                      <p className="text-sm text-[var(--menu-fg-muted)]">
+                        {formatPriceFn(qty * product.price)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onRemove(product.id)}
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--menu-border)] text-[var(--menu-fg)]"
+                        aria-label={`Retirer ${product.name}`}
+                      >
+                        <IconMinus />
+                      </button>
+                      <span className="min-w-[1.25rem] text-center text-sm">{qty}</span>
+                      <button
+                        type="button"
+                        onClick={() => onAdd(product.id)}
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--menu-border)] text-[var(--menu-fg)]"
+                        aria-label={`Ajouter ${product.name}`}
+                      >
+                        <IconPlus />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-5 space-y-4">
+                <div>
+                  <p className="mb-2 text-sm font-medium text-[var(--menu-fg)]">Type de commande</p>
+                  <div className="flex gap-2">
+                    {ORDER_TYPES.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setOrderType(t.id)}
+                        className={`rounded-[var(--menu-radius)] px-3 py-2 text-sm font-medium ${
+                          orderType === t.id
+                            ? "bg-[var(--menu-accent)] text-white"
+                            : "border border-[var(--menu-border)] text-[var(--menu-fg)]"
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {orderType === "livraison" && (
+                  <div>
+                    <label htmlFor="cart-address" className="mb-1 block text-sm font-medium text-[var(--menu-fg)]">
+                      Adresse de livraison
+                    </label>
+                    <input
+                      id="cart-address"
+                      type="text"
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      placeholder="Adresse complète"
+                      className="w-full rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-bg)] px-3 py-2.5 text-sm text-[var(--menu-fg)] placeholder:text-[var(--menu-fg-muted)]"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="cart-note" className="mb-1 block text-sm font-medium text-[var(--menu-fg)]">
+                    Note (optionnel)
+                  </label>
+                  <input
+                    id="cart-note"
+                    type="text"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Sans oignons, etc."
+                    className="w-full rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-bg)] px-3 py-2.5 text-sm text-[var(--menu-fg)] placeholder:text-[var(--menu-fg-muted)]"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {cartEntries.length > 0 && (
+          <div className="mt-4 border-t border-[var(--menu-border)] px-[var(--menu-page-padding)] pt-4">
+            <p className="mb-3 flex justify-between text-sm">
+              <span className="text-[var(--menu-fg-muted)]">Total estimé</span>
+              <span className="font-semibold text-[var(--menu-fg)]">{formatPriceFn(cartTotal)}</span>
+            </p>
+            <button
+              type="button"
+              className="w-full min-h-[44px] rounded-[var(--menu-radius)] bg-[var(--menu-accent)] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--menu-accent-hover)]"
+            >
+              Commander sur WhatsApp
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ProductCard({
   product,
   quantity,
@@ -155,12 +343,17 @@ export default function MenuClientPage() {
   const [activeCategoryId, setActiveCategoryId] = useState(CATEGORIES[0].id);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const [cart, setCart] = useState<Record<string, number>>({});
+  const [isCartOpen, setIsCartOpen] = useState(false);
 
   const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
   const cartTotal = PRODUCTS.reduce(
     (sum, p) => sum + (cart[p.id] ?? 0) * p.price,
     0
   );
+
+  const openCart = useCallback(() => setIsCartOpen(true), []);
+  const closeCart = useCallback(() => setIsCartOpen(false), []);
+  const clearCart = useCallback(() => setCart({}), []);
 
   const addToCart = useCallback((productId: string) => {
     setCart((prev) => ({ ...prev, [productId]: (prev[productId] ?? 0) + 1 }));
@@ -223,6 +416,7 @@ export default function MenuClientPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={openCart}
                   className="relative flex h-10 w-10 items-center justify-center rounded-[var(--menu-radius)] text-[var(--menu-fg-muted)] transition-colors hover:bg-[var(--menu-border)] hover:text-[var(--menu-fg)]"
                   aria-label={`Panier, ${cartCount} article${cartCount !== 1 ? "s" : ""}`}
                 >
@@ -331,12 +525,17 @@ export default function MenuClientPage() {
             paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))",
           }}
         >
-          <span className="text-sm font-medium text-[var(--menu-fg)]">
+          <button
+            type="button"
+            onClick={openCart}
+            className="text-left text-sm font-medium text-[var(--menu-fg)]"
+          >
             Total: {formatPrice(cartTotal)}
-          </span>
+          </button>
           <button
             type="button"
             disabled={cartCount === 0}
+            onClick={cartCount > 0 ? openCart : undefined}
             className="min-h-[44px] flex-1 max-w-[240px] rounded-[var(--menu-radius)] bg-[var(--menu-accent)] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--menu-accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--menu-border)] disabled:text-[var(--menu-fg-muted)]"
           >
             {cartCount === 0
@@ -344,6 +543,18 @@ export default function MenuClientPage() {
               : "Commander sur WhatsApp"}
           </button>
         </footer>
+
+        <CartSheet
+          open={isCartOpen}
+          onClose={closeCart}
+          cart={cart}
+          cartTotal={cartTotal}
+          products={PRODUCTS}
+          onClear={clearCart}
+          onRemove={removeFromCart}
+          onAdd={addToCart}
+          formatPriceFn={formatPrice}
+        />
       </div>
     </div>
   );
