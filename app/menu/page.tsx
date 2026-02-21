@@ -570,16 +570,22 @@ function ProductDetailView({
       role="dialog"
       aria-label={`Détail : ${product.name}`}
     >
-      <header className="flex shrink-0 items-center justify-between px-[var(--menu-page-padding)] py-3 border-b border-[var(--menu-border)] bg-[var(--menu-surface)]">
-        <h2 className="text-lg font-semibold text-[var(--menu-fg)] truncate pr-2">{product.name}</h2>
+      <header className="flex shrink-0 items-center gap-3 border-b border-[var(--menu-border)] bg-[var(--menu-surface)] px-3 py-3">
         <button
           type="button"
           onClick={onClose}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--menu-fg-muted)] hover:bg-[var(--menu-border)] hover:text-[var(--menu-fg)]"
-          aria-label="Fermer"
+          className="flex shrink-0 items-center gap-1.5 rounded-[var(--menu-radius)] px-2 py-2 text-sm font-medium text-[var(--menu-fg-muted)] transition-colors hover:bg-[var(--menu-border)] hover:text-[var(--menu-fg)]"
+          aria-label="Retour au menu"
         >
-          <IconClose />
+          <IconChevronLeft />
+          <span>Retour</span>
         </button>
+        <h2
+          className="min-w-0 flex-1 truncate text-base font-semibold text-[var(--menu-fg)]"
+          style={{ fontFamily: "var(--font-heading)" }}
+        >
+          {product.name}
+        </h2>
       </header>
 
       <div className="flex-1 overflow-y-auto">
