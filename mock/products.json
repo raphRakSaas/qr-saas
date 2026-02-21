@@ -1,0 +1,196 @@
+[
+  {
+    "id": "b1",
+    "categoryId": "burgers",
+    "restaurantId": "resto-1",
+    "name": "Cheeseburger",
+    "description": "Steak, cheddar, salade, tomate",
+    "price": 12,
+    "isUnavailable": false,
+    "images": [
+      "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800",
+      "https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=800"
+    ],
+    "ingredients": [
+      "Pain brioché",
+      "Steak haché",
+      "Cheddar",
+      "Salade",
+      "Tomate",
+      "Oignons",
+      "Sauce maison"
+    ],
+    "sortOrder": 1
+  },
+  {
+    "id": "b2",
+    "categoryId": "burgers",
+    "restaurantId": "resto-1",
+    "name": "Double Bacon",
+    "description": "Double steak, bacon, oignons frits",
+    "price": 14.5,
+    "isUnavailable": false,
+    "images": [
+      "https://images.unsplash.com/photo-1550547660-d9450f859349?w=800"
+    ],
+    "ingredients": [
+      "Pain brioché",
+      "Double steak",
+      "Bacon",
+      "Oignons frits",
+      "Sauce barbecue",
+      "Fromage"
+    ],
+    "sortOrder": 2
+  },
+  {
+    "id": "b3",
+    "categoryId": "burgers",
+    "restaurantId": "resto-1",
+    "name": "Veggie",
+    "description": "Galette pois chiches, avocat",
+    "price": 11,
+    "isUnavailable": true,
+    "images": [],
+    "ingredients": [
+      "Pain aux céréales",
+      "Galette pois chiches",
+      "Avocat",
+      "Concombre",
+      "Yaourt",
+      "Citron"
+    ],
+    "sortOrder": 3
+  },
+  {
+    "id": "t1",
+    "categoryId": "tacos",
+    "restaurantId": "resto-1",
+    "name": "Tacos Poulet",
+    "description": "Poulet mariné, frites, sauce au choix",
+    "price": 9.5,
+    "isUnavailable": false,
+    "images": [
+      "https://images.unsplash.com/photo-1618040996337-12904dfac651?w=800"
+    ],
+    "ingredients": [
+      "Galette",
+      "Poulet mariné",
+      "Frites",
+      "Fromage",
+      "Sauce (algerienne / harissa / ketchup)"
+    ],
+    "sortOrder": 1
+  },
+  {
+    "id": "t2",
+    "categoryId": "tacos",
+    "restaurantId": "resto-1",
+    "name": "Tacos Merguez",
+    "description": "Merguez, frites, fromage",
+    "price": 10,
+    "isUnavailable": false,
+    "images": [],
+    "ingredients": [
+      "Galette",
+      "Merguez",
+      "Frites",
+      "Fromage",
+      "Sauce au choix"
+    ],
+    "sortOrder": 2
+  },
+  {
+    "id": "t3",
+    "categoryId": "tacos",
+    "restaurantId": "resto-1",
+    "name": "Tacos Mixte",
+    "description": "Poulet + merguez, double frites",
+    "price": 12,
+    "isUnavailable": false,
+    "images": [],
+    "ingredients": [
+      "Galette",
+      "Poulet",
+      "Merguez",
+      "Double frites",
+      "Fromage",
+      "Sauce au choix"
+    ],
+    "sortOrder": 3
+  },
+  {
+    "id": "bo1",
+    "categoryId": "boissons",
+    "restaurantId": "resto-1",
+    "name": "Coca-Cola",
+    "description": "33 cl",
+    "price": 2.5,
+    "isUnavailable": false,
+    "images": [],
+    "ingredients": ["Coca-Cola 33 cl"],
+    "sortOrder": 1
+  },
+  {
+    "id": "bo2",
+    "categoryId": "boissons",
+    "restaurantId": "resto-1",
+    "name": "Orangina",
+    "description": "33 cl",
+    "price": 2.5,
+    "isUnavailable": false,
+    "images": [],
+    "ingredients": ["Orangina 33 cl"],
+    "sortOrder": 2
+  },
+  {
+    "id": "bo3",
+    "categoryId": "boissons",
+    "restaurantId": "resto-1",
+    "name": "Eau minérale",
+    "description": "50 cl",
+    "price": 1.5,
+    "isUnavailable": false,
+    "images": [],
+    "ingredients": ["Eau minérale 50 cl"],
+    "sortOrder": 3
+  },
+  {
+    "id": "d1",
+    "categoryId": "desserts",
+    "restaurantId": "resto-1",
+    "name": "Fondant chocolat",
+    "description": "Cœur coulant, boule glace",
+    "price": 6,
+    "isUnavailable": false,
+    "images": [
+      "https://images.unsplash.com/photo-1624353365286-3f8d62daad51?w=800"
+    ],
+    "ingredients": [
+      "Chocolat noir",
+      "Beurre",
+      "Œufs",
+      "Farine",
+      "Sucre",
+      "Boule glace vanille"
+    ],
+    "sortOrder": 1
+  },
+  {
+    "id": "d2",
+    "categoryId": "desserts",
+    "restaurantId": "resto-1",
+    "name": "Tarte au citron",
+    "description": "Maison",
+    "price": 5.5,
+    "isUnavailable": false,
+    "images": [],
+    "ingredients": [
+      "Pâte sablée",
+      "Crème citron",
+      "Meringue",
+      "Citron"
+    ],
+    "sortOrder": 2
+  }
+]

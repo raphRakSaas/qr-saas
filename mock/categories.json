@@ -1,0 +1,26 @@
+[
+  {
+    "id": "burgers",
+    "restaurantId": "resto-1",
+    "label": "Burgers",
+    "sortOrder": 1
+  },
+  {
+    "id": "tacos",
+    "restaurantId": "resto-1",
+    "label": "Tacos",
+    "sortOrder": 2
+  },
+  {
+    "id": "boissons",
+    "restaurantId": "resto-1",
+    "label": "Boissons",
+    "sortOrder": 3
+  },
+  {
+    "id": "desserts",
+    "restaurantId": "resto-1",
+    "label": "Desserts",
+    "sortOrder": 4
+  }
+]

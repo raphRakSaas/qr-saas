@@ -1,0 +1,13 @@
+{
+  "id": "resto-1",
+  "name": "Nom du restaurant",
+  "slug": "nom-du-restaurant",
+  "phone": "+262692828074",
+  "whatsappNumber": "262692828074",
+  "address": "123 Rue Example, 75001 Paris",
+  "hours": "Lun-Sam 12h-14h30, 19h-22h",
+  "isOpen": true,
+  "responseTimeMinutes": 5,
+  "createdAt": "2025-01-01T00:00:00.000Z",
+  "updatedAt": "2025-01-01T00:00:00.000Z"
+}
