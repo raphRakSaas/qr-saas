@@ -9,6 +9,8 @@ import restaurantJson from "../../mock/restaurant.json";
 
 // ——— Types alignés schéma DB (noms de champs comme en BDD) ———
 
+export type ScheduleDay = { day: string; hours: string | null };
+
 export type RestaurantRow = {
   id: string;
   name: string;
@@ -17,6 +19,7 @@ export type RestaurantRow = {
   whatsappNumber: string;
   address: string;
   hours: string;
+  schedule?: ScheduleDay[];
   isOpen: boolean;
   responseTimeMinutes: number;
   createdAt: string;
@@ -40,9 +43,11 @@ export type ProductRow = {
   isUnavailable: boolean;
   isFeatured: boolean;
   isPromoted: boolean;
+  isPopular?: boolean;
   promotionPrice: number | null;
   images: string[];
   ingredients: string[];
+  allergens?: string[];
   sortOrder: number;
 };
 
@@ -57,9 +62,11 @@ export type Product = {
   unavailable?: boolean;
   featured?: boolean;
   promoted?: boolean;
+  popular?: boolean;
   promotionPrice?: number;
   images?: string[];
   ingredients?: string[];
+  allergens?: string[];
 };
 
 function productRowToProduct(row: ProductRow): Product {
@@ -72,9 +79,11 @@ function productRowToProduct(row: ProductRow): Product {
     unavailable: row.isUnavailable,
     featured: row.isFeatured,
     promoted: row.isPromoted,
+    popular: row.isPopular,
     promotionPrice: row.promotionPrice ?? undefined,
     images: row.images?.length ? row.images : undefined,
     ingredients: row.ingredients?.length ? row.ingredients : undefined,
+    allergens: row.allergens?.length ? row.allergens : undefined,
   };
 }
 
@@ -94,3 +103,23 @@ const productsSorted = [...(productsJson as ProductRow[])].sort(
 );
 
 export const products: Product[] = productsSorted.map(productRowToProduct);
+
+/** Charge les données menu (async pour afficher skeleton / erreur). En prod, remplacer par un appel API. */
+export async function getMenuData(): Promise<{
+  restaurant: RestaurantRow;
+  categories: { id: string; label: string }[];
+  products: Product[];
+}> {
+  await new Promise((r) => setTimeout(r, 200));
+  if (typeof window !== "undefined" && window.location.search.includes("error=1")) {
+    throw new Error("Menu indisponible");
+  }
+  return {
+    restaurant,
+    categories: categories.map((c) => ({ id: c.id, label: c.label })),
+    products,
+  };
+}
+
+/** Contact de secours pour la vue erreur (même numéro que le mock). */
+export const fallbackContact = { whatsappNumber: restaurant.whatsappNumber };

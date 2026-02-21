@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { categories, products, restaurant } from "./data";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fallbackContact, getMenuData } from "./data";
 import type { Product } from "./data";
 import {
   IconCart,
@@ -11,14 +11,16 @@ import {
   IconMinus,
   IconPhone,
   IconPlus,
+  IconChevronDown,
+  IconClock,
+  IconMapPin,
   IconSearch,
+  IconShare,
   IconWhatsApp,
 } from "./icons";
 
 const STICKY_SCROLL_THRESHOLD = 100;
 
-/** Catégories pour les chips (id + label), tri conservé depuis data */
-const CATEGORIES = categories.map((c) => ({ id: c.id, label: c.label }));
 
 function formatPrice(price: number): string {
   return new Intl.NumberFormat("fr-FR", {
@@ -31,6 +33,83 @@ function formatPrice(price: number): string {
 
 function formatPriceForWhatsApp(price: number): string {
   return price % 1 === 0 ? `${price}€` : `${price.toFixed(2).replace(".", ",")}€`;
+}
+
+/** Skeleton chargement (header + cartes) */
+function MenuSkeleton() {
+  return (
+    <div className="min-h-screen bg-[var(--menu-bg)]" style={{ paddingBottom: "80px" }}>
+      <div className="mx-auto max-w-lg">
+        <header className="px-[var(--menu-page-padding)] pt-6 pb-5">
+          <div className="h-7 w-48 animate-pulse rounded bg-[var(--menu-border)]" />
+          <div className="mt-2 flex gap-2">
+            <div className="h-5 w-16 animate-pulse rounded bg-[var(--menu-border)]" />
+            <div className="h-5 w-32 animate-pulse rounded bg-[var(--menu-border)]" />
+          </div>
+          <div className="mt-3 h-4 w-64 animate-pulse rounded bg-[var(--menu-border)]" />
+          <div className="mt-4 flex gap-3">
+            <div className="h-10 w-24 animate-pulse rounded-[var(--menu-radius)] bg-[var(--menu-border)]" />
+            <div className="h-10 w-28 animate-pulse rounded-[var(--menu-radius)] bg-[var(--menu-border)]" />
+          </div>
+        </header>
+        <div className="border-b border-[var(--menu-border)] px-[var(--menu-page-padding)] py-3">
+          <div className="flex gap-2">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-9 w-20 animate-pulse rounded-full bg-[var(--menu-border)]" />
+            ))}
+          </div>
+        </div>
+        <main className="px-[var(--menu-page-padding)] pb-8 pt-4">
+          <div className="mb-6 grid grid-cols-2 gap-3">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="flex flex-col overflow-hidden rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-surface)] p-2.5">
+                <div className="aspect-square w-full animate-pulse rounded bg-[var(--menu-border)]" />
+                <div className="mt-2.5 h-4 w-full animate-pulse rounded bg-[var(--menu-border)]" />
+                <div className="mt-1 h-3 w-3/4 animate-pulse rounded bg-[var(--menu-border)]" />
+                <div className="mt-2 h-4 w-12 animate-pulse rounded bg-[var(--menu-border)]" />
+              </div>
+            ))}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+/** Vue erreur menu indisponible */
+function MenuErrorView({ whatsappNumber }: { whatsappNumber: string }) {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--menu-bg)] px-6 py-12">
+      <p className="text-center text-[var(--menu-fg)]">Menu indisponible. Demandez au restaurant.</p>
+      <a
+        href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center gap-2 rounded-[var(--menu-radius)] bg-[var(--menu-accent)] px-5 py-2.5 text-sm font-medium text-white"
+      >
+        <IconWhatsApp />
+        Contacter par WhatsApp
+      </a>
+    </div>
+  );
+}
+
+/** Vue menu vide */
+function MenuEmptyView({ whatsappNumber }: { whatsappNumber: string }) {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--menu-bg)] px-6 py-12">
+      <p className="text-center text-[var(--menu-fg)]">Aucun produit pour le moment.</p>
+      <a
+        href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center gap-2 rounded-[var(--menu-radius)] bg-[var(--menu-accent)] px-5 py-2.5 text-sm font-medium text-white"
+      >
+        <IconWhatsApp />
+        Contacter le restaurant
+      </a>
+    </div>
+  );
 }
 
 function buildWhatsAppMessage(
@@ -579,6 +658,11 @@ function ProductCard({
               Promo
             </span>
           )}
+          {product.popular && (
+            <span className="absolute right-2 top-2 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-white shadow">
+              Populaire
+            </span>
+          )}
         </div>
         <div className="p-2.5">
           <h3 className="line-clamp-2 text-[13px] font-semibold leading-snug text-[var(--menu-fg)]">
@@ -657,6 +741,11 @@ function FeaturedCard({
           <span className="absolute left-2 top-2 rounded-full bg-[var(--menu-accent)] px-2 py-0.5 text-[10px] font-semibold text-white">
             ★ À la une
           </span>
+          {product.popular && (
+            <span className="absolute right-2 top-2 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-white shadow">
+              Populaire
+            </span>
+          )}
         </div>
         <div className="p-3">
           <h3 className="line-clamp-1 text-sm font-semibold text-[var(--menu-fg)]">
@@ -724,6 +813,11 @@ function PromoCard({
           <span className="absolute right-2 top-2 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">
             -{discount}%
           </span>
+          {product.popular && (
+            <span className="absolute left-2 top-2 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-white shadow">
+              Populaire
+            </span>
+          )}
         </div>
         <div className="p-3">
           <h3 className="line-clamp-1 text-sm font-semibold text-[var(--menu-fg)]">
@@ -732,7 +826,6 @@ function PromoCard({
           <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--menu-fg-muted)]">
             {product.description}
           </p>
-          {/* Prix sur une ligne dédiée, jamais écrasés par le bouton */}
           <div className="mt-2 flex flex-col gap-0.5">
             <span className="text-sm font-bold text-red-600">{formatPrice(promoPrice)}</span>
             <span className="text-[11px] text-[var(--menu-fg-muted)] line-through">{formatPrice(product.price)}</span>
@@ -896,6 +989,18 @@ function ProductDetailView({
             </div>
           )}
 
+          {/* Allergènes — optionnel */}
+          {product.allergens && product.allergens.length > 0 && (
+            <div className="mt-6">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--menu-fg-muted)]">
+                Allergènes
+              </h3>
+              <p className="text-sm text-[var(--menu-fg)]">
+                {product.allergens.join(", ")}
+              </p>
+            </div>
+          )}
+
           {isUnavailable && (
             <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
               <p className="text-sm font-medium text-amber-800">
@@ -938,12 +1043,104 @@ function ProductDetailView({
 }
 
 export default function MenuClientPage() {
+  const [menuData, setMenuData] = useState<Awaited<ReturnType<typeof getMenuData>> | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [isOffline, setIsOffline] = useState(() => (typeof navigator !== "undefined" ? !navigator.onLine : false));
+
   const [showStickyBar, setShowStickyBar] = useState(false);
-  const [activeCategoryId, setActiveCategoryId] = useState<string>(CATEGORIES[0]?.id ?? "");
+  const [activeCategoryId, setActiveCategoryId] = useState<string>("");
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const [cart, setCart] = useState<Record<string, number>>({});
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [showHoursPanel, setShowHoursPanel] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const copyMenuLink = useCallback(() => {
+    if (typeof window === "undefined") return;
+    navigator.clipboard.writeText(window.location.href).then(() => {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    });
+  }, []);
+
+  const products = menuData?.products ?? [];
+  const CATEGORIES = menuData?.categories ?? [];
+  const CART_STORAGE_KEY = menuData ? `qr-menu-cart-${menuData.restaurant.id}` : "qr-menu-cart";
+
+  useEffect(() => {
+    setLoading(true);
+    setError(false);
+    getMenuData()
+      .then((data) => {
+        setMenuData(data);
+        setActiveCategoryId(data.categories[0]?.id ?? "");
+      })
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!menuData) return;
+    try {
+      const raw = typeof window !== "undefined" ? localStorage.getItem(CART_STORAGE_KEY) : null;
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const valid: Record<string, number> = {};
+      const productIds = new Set(products.map((p) => p.id));
+      for (const [id, qty] of Object.entries(parsed)) {
+        if (productIds.has(id) && typeof qty === "number" && Number.isInteger(qty) && qty > 0) {
+          valid[id] = qty;
+        }
+      }
+      if (Object.keys(valid).length > 0) setCart(valid);
+    } catch {
+      // ignore invalid or missing storage
+    }
+  }, [CART_STORAGE_KEY, menuData]);
+
+  useEffect(() => {
+    if (!menuData || typeof window === "undefined") return;
+    if (Object.keys(cart).length === 0) {
+      localStorage.removeItem(CART_STORAGE_KEY);
+      return;
+    }
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // ignore quota or disabled storage
+    }
+  }, [cart, CART_STORAGE_KEY, menuData]);
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.description && p.description.toLowerCase().includes(q))
+    );
+  }, [products, searchQuery]);
+
+  const categoriesWithProducts = useMemo(
+    () => CATEGORIES.filter((cat) => filteredProducts.some((p) => p.categoryId === cat.id)),
+    [filteredProducts, CATEGORIES]
+  );
 
   const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
   const cartTotal = products.reduce(
@@ -985,14 +1182,52 @@ export default function MenuClientPage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (isSearchOpen) searchInputRef.current?.focus();
+  }, [isSearchOpen]);
+
+  const categoryIds = searchQuery.trim() ? categoriesWithProducts.map((c) => c.id) : CATEGORIES.map((c) => c.id);
+
+  useEffect(() => {
+    const list = categoryIds;
+    if (list.length === 0) return;
+    const check = () => {
+      const threshold = 120;
+      let active = list[0];
+      for (const id of list) {
+        const el = sectionRefs.current[id] ?? document.getElementById(`category-${id}`);
+        if (!el) continue;
+        const top = el.getBoundingClientRect().top;
+        if (top <= threshold) active = id;
+      }
+      setActiveCategoryId((prev) => (prev === active ? prev : active));
+    };
+    window.addEventListener("scroll", check, { passive: true });
+    check();
+    return () => window.removeEventListener("scroll", check);
+  }, [categoryIds.join(",")]);
+
+  if (loading) return <MenuSkeleton />;
+  if (error) return <MenuErrorView whatsappNumber={fallbackContact.whatsappNumber} />;
+  if (menuData && menuData.products.length === 0) {
+    return <MenuEmptyView whatsappNumber={menuData.restaurant.whatsappNumber} />;
+  }
+  if (!menuData) return null;
+  const restaurant = menuData.restaurant;
+
   return (
     <div
       className="min-h-screen bg-[var(--menu-bg)] text-[var(--menu-fg)]"
       style={{ paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))" }}
     >
+      {isOffline && (
+        <div className="sticky top-0 z-30 border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+          Connexion faible, essayez de recharger.
+        </div>
+      )}
       <div className="mx-auto max-w-lg">
         {/* B. Barre sticky + chips — visible au scroll */}
-        {showStickyBar && (
+        {(showStickyBar || isSearchOpen) && (
           <div
             className="fixed left-0 right-0 top-0 z-20 border-b border-[var(--menu-border)] bg-[var(--menu-surface)]/95 backdrop-blur-sm shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
             style={{
@@ -1000,15 +1235,51 @@ export default function MenuClientPage() {
             }}
           >
             <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-[var(--menu-page-padding)] py-3">
-              <span
-                className="truncate text-base font-semibold text-[var(--menu-fg)]"
-                style={{ fontFamily: "var(--font-heading)" }}
-              >
-                {restaurant.name}
-              </span>
-              <div className="flex shrink-0 items-center gap-1">
+              {isSearchOpen ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsSearchOpen(false)}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--menu-radius)] text-[var(--menu-fg-muted)] transition-colors hover:bg-[var(--menu-border)] hover:text-[var(--menu-fg)]"
+                    aria-label="Fermer la recherche"
+                  >
+                    <IconClose />
+                  </button>
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Rechercher un plat..."
+                    className="min-w-0 flex-1 rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-bg)] px-3 py-2 text-sm text-[var(--menu-fg)] placeholder:text-[var(--menu-fg-muted)] focus:border-[var(--menu-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--menu-accent)]"
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    onClick={openCart}
+                    className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--menu-radius)] text-[var(--menu-fg-muted)] transition-colors hover:bg-[var(--menu-border)] hover:text-[var(--menu-fg)]"
+                    aria-label={`Panier, ${cartCount} article${cartCount !== 1 ? "s" : ""}`}
+                  >
+                    <IconCart />
+                    {cartCount > 0 && (
+                      <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--menu-accent)] px-1 text-[10px] font-medium text-white">
+                        {cartCount}
+                      </span>
+                    )}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span
+                    className="truncate text-base font-semibold text-[var(--menu-fg)]"
+                    style={{ fontFamily: "var(--font-heading)" }}
+                  >
+                    {restaurant.name}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
+                  onClick={() => setIsSearchOpen(true)}
                   className="flex h-10 w-10 items-center justify-center rounded-[var(--menu-radius)] text-[var(--menu-fg-muted)] transition-colors hover:bg-[var(--menu-border)] hover:text-[var(--menu-fg)]"
                   aria-label="Rechercher"
                 >
@@ -1027,11 +1298,13 @@ export default function MenuClientPage() {
                     </span>
                   )}
                 </button>
-              </div>
+                  </div>
+                </>
+              )}
             </div>
             <div className="mx-auto max-w-lg px-[var(--menu-page-padding)]">
               <CategoryChips
-                categories={CATEGORIES}
+                categories={searchQuery.trim() ? categoriesWithProducts : CATEGORIES}
                 activeId={activeCategoryId}
                 onSelect={scrollToCategory}
               />
@@ -1039,33 +1312,120 @@ export default function MenuClientPage() {
           </div>
         )}
 
-        {/* A. Header — bandeau minimal */}
-        <header className="px-[var(--menu-page-padding)] pt-6 pb-5">
-          <h1
-            className="text-[22px] font-semibold leading-tight tracking-tight text-[var(--menu-fg)] sm:text-[26px]"
-            style={{ fontFamily: "var(--font-heading)" }}
-          >
-            {restaurant.name}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+        {/* A. Header */}
+        <header className="px-[var(--menu-page-padding)] pb-5 pt-6">
+
+          {/* Ligne 1 : nom du resto + icônes loupe & partage */}
+          <div className="flex items-start justify-between gap-3">
+            <h1
+              className="text-[22px] font-semibold leading-tight tracking-tight text-[var(--menu-fg)] sm:text-[26px]"
+              style={{ fontFamily: "var(--font-heading)" }}
+            >
+              {restaurant.name}
+            </h1>
+            <div className="flex shrink-0 items-center gap-1 pt-0.5">
+              <button
+                type="button"
+                onClick={() => setIsSearchOpen(true)}
+                aria-label="Rechercher dans le menu"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--menu-fg-muted)] transition-colors hover:bg-[var(--menu-border)] hover:text-[var(--menu-fg)]"
+              >
+                <IconSearch />
+              </button>
+              <button
+                type="button"
+                onClick={copyMenuLink}
+                aria-label={linkCopied ? "Lien copié" : "Copier le lien du menu"}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--menu-fg-muted)] transition-colors hover:bg-[var(--menu-border)] hover:text-[var(--menu-fg)]"
+              >
+                {linkCopied ? (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                ) : (
+                  <IconShare />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Ligne 2 : badge ouvert + délai réponse */}
+          <div className="mt-2 flex items-center gap-2">
             <span
-              className={`rounded px-2 py-0.5 text-xs font-medium ${
-                restaurant.isOpen ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
+              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${
+                restaurant.isOpen
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-red-100 text-red-700"
               }`}
             >
               {restaurant.isOpen ? "Ouvert" : "Fermé"}
             </span>
             <span className="text-xs text-[var(--menu-fg-muted)]">
-              Réponse WhatsApp ~ {restaurant.responseTimeMinutes} min
+              · Répond en ~{restaurant.responseTimeMinutes} min sur WhatsApp
             </span>
           </div>
-          <p className="mt-3 text-sm text-[var(--menu-fg-muted)]">
-            {restaurant.address} · {restaurant.hours}
-          </p>
+
+          {/* Ligne 3 : adresse cliquable + bouton Horaires */}
+          <div className="mt-3 flex items-start justify-between gap-3">
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-start gap-2 text-sm text-[var(--menu-fg-muted)] transition-colors hover:text-[var(--menu-accent)]"
+              aria-label={`Ouvrir dans Maps : ${restaurant.address}`}
+            >
+              <IconMapPin className="mt-0.5 shrink-0 transition-colors group-hover:text-[var(--menu-accent)]" />
+              <span className="leading-snug underline-offset-2 group-hover:underline">
+                {restaurant.address}
+              </span>
+            </a>
+
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowHoursPanel((v) => !v)}
+                aria-expanded={showHoursPanel}
+                className="flex items-center gap-1.5 rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] px-3 py-1.5 text-xs font-medium text-[var(--menu-fg)] shadow-sm transition hover:border-[var(--menu-accent)]/40 hover:bg-amber-50 hover:text-[var(--menu-accent)]"
+              >
+                <IconClock />
+                Horaires
+                <IconChevronDown
+                  className={`transition-transform duration-200 ${showHoursPanel ? "rotate-180" : ""}`}
+                />
+              </button>
+
+              {showHoursPanel && restaurant.schedule && (
+                <div className="absolute right-0 top-full z-10 mt-2 w-64 rounded-xl border border-[var(--menu-border)] bg-[var(--menu-surface)] p-3 shadow-lg">
+                  <ul className="space-y-1.5">
+                    {restaurant.schedule.map(({ day, hours: h }) => {
+                      const isToday = new Date().toLocaleDateString("fr-FR", { weekday: "long" }).replace(/^\w/, (c) => c.toUpperCase()) === day;
+                      return (
+                        <li
+                          key={day}
+                          className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] ${
+                            isToday
+                              ? "bg-amber-50 font-semibold text-[var(--menu-accent)]"
+                              : "text-[var(--menu-fg)]"
+                          }`}
+                        >
+                          <span>{day}</span>
+                          <span className={h ? "" : "text-[var(--menu-fg-muted)]"}>
+                            {h ?? "Fermé"}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Ligne 4 : CTA Appeler + WhatsApp */}
           <div className="mt-4 flex gap-3">
             <a
               href={`tel:${restaurant.phone}`}
-              className="flex items-center gap-2 rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-surface)] px-4 py-2.5 text-sm font-medium text-[var(--menu-fg)]"
+              className="flex flex-1 items-center justify-center gap-2 rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-surface)] py-2.5 text-sm font-medium text-[var(--menu-fg)] shadow-sm transition hover:border-stone-300 hover:bg-stone-50"
             >
               <IconPhone />
               Appeler
@@ -1074,7 +1434,7 @@ export default function MenuClientPage() {
               href={`https://wa.me/${restaurant.whatsappNumber.replace(/\D/g, "")}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-[var(--menu-radius)] bg-[var(--menu-accent)] px-4 py-2.5 text-sm font-medium text-white"
+              className="flex flex-1 items-center justify-center gap-2 rounded-[var(--menu-radius)] bg-[var(--menu-accent)] py-2.5 text-sm font-medium text-white shadow-md transition hover:bg-[var(--menu-accent-hover)]"
             >
               <IconWhatsApp />
               WhatsApp
@@ -1093,88 +1453,117 @@ export default function MenuClientPage() {
 
         {/* D. Sections produits */}
         <main className="pb-8 pt-4">
-
-          {/* ── À la une ── */}
-          {(() => {
-            const featured = products.filter((p) => p.featured && !p.unavailable);
-            if (!featured.length) return null;
-            return (
-              <section className="mb-6">
-                <h2 className="mb-3 px-[var(--menu-page-padding)] text-base font-semibold text-[var(--menu-fg)]">
-                  ★ À la une
-                </h2>
-                <HorizontalScroll>
-                  {featured.map((product) => (
-                    <FeaturedCard
-                      key={product.id}
-                      product={product}
-                      quantity={cart[product.id] ?? 0}
-                      onAdd={() => addToCart(product.id)}
-                      onRemove={() => removeFromCart(product.id)}
-                      onOpenDetail={() => setSelectedProductId(product.id)}
-                    />
+          {searchQuery.trim() ? (
+            /* ── Résultats de recherche ── */
+            <div className="px-[var(--menu-page-padding)]">
+              <h2 className="mb-4 text-base font-semibold text-[var(--menu-fg)]">
+                Résultats pour « {searchQuery.trim()} »
+              </h2>
+              {filteredProducts.length === 0 ? (
+                <p className="py-6 text-center text-sm text-[var(--menu-fg-muted)]">
+                  Aucun produit ne correspond à votre recherche.
+                </p>
+              ) : (
+                <ul className="grid grid-cols-2 gap-3">
+                  {filteredProducts.map((product) => (
+                    <li key={product.id}>
+                      <ProductCard
+                        product={product}
+                        quantity={cart[product.id] ?? 0}
+                        onAdd={() => addToCart(product.id)}
+                        onRemove={() => removeFromCart(product.id)}
+                        onOpenDetail={() => setSelectedProductId(product.id)}
+                      />
+                    </li>
                   ))}
-                </HorizontalScroll>
-              </section>
-            );
-          })()}
-
-          {/* ── Offres du moment ── */}
-          {(() => {
-            const promoted = products.filter((p) => p.promoted && !p.unavailable);
-            if (!promoted.length) return null;
-            return (
-              <section className="mb-6">
-                <h2 className="mb-3 px-[var(--menu-page-padding)] text-base font-semibold text-[var(--menu-fg)]">
-                  🏷 Offres du moment
-                </h2>
-                <HorizontalScroll>
-                  {promoted.map((product) => (
-                    <PromoCard
-                      key={product.id}
-                      product={product}
-                      quantity={cart[product.id] ?? 0}
-                      onAdd={() => addToCart(product.id)}
-                      onRemove={() => removeFromCart(product.id)}
-                      onOpenDetail={() => setSelectedProductId(product.id)}
-                    />
-                  ))}
-                </HorizontalScroll>
-              </section>
-            );
-          })()}
-
-          {/* ── Catégories en grille 2 colonnes ── */}
-          <div className="px-[var(--menu-page-padding)]">
-            {CATEGORIES.map((cat) => {
-              const categoryProducts = products.filter((p) => p.categoryId === cat.id);
-              return (
-                <section
-                  key={cat.id}
-                  id={`category-${cat.id}`}
-                  className="scroll-mt-[140px] pb-10"
-                  ref={(el) => { sectionRefs.current[cat.id] = el; }}
-                >
-                  <h2 className="mb-3 text-base font-semibold text-[var(--menu-fg)]">
-                    {cat.label}
-                  </h2>
-                  <ul className="grid grid-cols-2 gap-3">
-                    {categoryProducts.map((product) => (
-                      <li key={product.id}>
-                        <ProductCard
+                </ul>
+              )}
+            </div>
+          ) : (
+            <>
+              {/* ── À la une ── */}
+              {(() => {
+                const featured = filteredProducts.filter((p) => p.featured && !p.unavailable);
+                if (!featured.length) return null;
+                return (
+                  <section className="mb-6">
+                    <h2 className="mb-3 px-[var(--menu-page-padding)] text-base font-semibold text-[var(--menu-fg)]">
+                      ★ À la une
+                    </h2>
+                    <HorizontalScroll>
+                      {featured.map((product) => (
+                        <FeaturedCard
+                          key={product.id}
                           product={product}
                           quantity={cart[product.id] ?? 0}
                           onAdd={() => addToCart(product.id)}
                           onRemove={() => removeFromCart(product.id)}
                           onOpenDetail={() => setSelectedProductId(product.id)}
                         />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
+                      ))}
+                    </HorizontalScroll>
+                  </section>
+                );
+              })()}
+
+              {/* ── Offres du moment ── */}
+              {(() => {
+                const promoted = filteredProducts.filter((p) => p.promoted && !p.unavailable);
+                if (!promoted.length) return null;
+                return (
+                  <section className="mb-6">
+                    <h2 className="mb-3 px-[var(--menu-page-padding)] text-base font-semibold text-[var(--menu-fg)]">
+                      🏷 Offres du moment
+                    </h2>
+                    <HorizontalScroll>
+                      {promoted.map((product) => (
+                        <PromoCard
+                          key={product.id}
+                          product={product}
+                          quantity={cart[product.id] ?? 0}
+                          onAdd={() => addToCart(product.id)}
+                          onRemove={() => removeFromCart(product.id)}
+                          onOpenDetail={() => setSelectedProductId(product.id)}
+                        />
+                      ))}
+                    </HorizontalScroll>
+                  </section>
+                );
+              })()}
+
+              {/* ── Catégories en grille 2 colonnes ── */}
+              <div className="px-[var(--menu-page-padding)]">
+                {CATEGORIES.map((cat) => {
+                  const categoryProducts = filteredProducts.filter((p) => p.categoryId === cat.id);
+                  return (
+                    <section
+                      key={cat.id}
+                      id={`category-${cat.id}`}
+                      className="scroll-mt-[140px] pb-10"
+                      ref={(el) => { sectionRefs.current[cat.id] = el; }}
+                    >
+                      <h2 className="mb-3 text-base font-semibold text-[var(--menu-fg)]">
+                        {cat.label}
+                      </h2>
+                      <ul className="grid grid-cols-2 gap-3">
+                        {categoryProducts.map((product) => (
+                          <li key={product.id}>
+                            <ProductCard
+                              product={product}
+                              quantity={cart[product.id] ?? 0}
+                              onAdd={() => addToCart(product.id)}
+                              onRemove={() => removeFromCart(product.id)}
+                              onOpenDetail={() => setSelectedProductId(product.id)}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </main>
 
         {/* E. Bottom bar — fixe en bas */}
@@ -1199,7 +1588,9 @@ export default function MenuClientPage() {
           >
             {cartCount === 0
               ? "Choisissez au moins 1 article"
-              : "Commander sur WhatsApp"}
+              : restaurant.isOpen
+                ? "Commander sur WhatsApp"
+                : "Le restaurant est fermé, vous pouvez quand même envoyer une demande."}
           </button>
         </footer>
 

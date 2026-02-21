@@ -6,6 +6,15 @@
   "whatsappNumber": "262692828074",
   "address": "12 Rue du Colisée, 75008 Paris",
   "hours": "Mar-Sam 12h-14h30, 19h-22h30 · Dim 12h-15h",
+  "schedule": [
+    { "day": "Lundi",    "hours": null },
+    { "day": "Mardi",    "hours": "12h–14h30 · 19h–22h30" },
+    { "day": "Mercredi", "hours": "12h–14h30 · 19h–22h30" },
+    { "day": "Jeudi",    "hours": "12h–14h30 · 19h–22h30" },
+    { "day": "Vendredi", "hours": "12h–14h30 · 19h–22h30" },
+    { "day": "Samedi",   "hours": "12h–14h30 · 19h–22h30" },
+    { "day": "Dimanche", "hours": "12h–15h" }
+  ],
   "isOpen": true,
   "responseTimeMinutes": 5,
   "createdAt": "2025-01-01T00:00:00.000Z",

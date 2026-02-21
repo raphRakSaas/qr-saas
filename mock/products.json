@@ -9,12 +9,14 @@
     "isUnavailable": false,
     "isFeatured": true,
     "isPromoted": false,
+    "isPopular": true,
     "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1608897013039-887f21d8c804?w=800",
       "https://images.unsplash.com/photo-1560180474-e8563fd75bab?w=800"
     ],
     "ingredients": ["Burrata", "Tomates confites", "Basilic", "Huile d'olive", "Fleur de sel"],
+    "allergens": ["Lait"],
     "sortOrder": 1
   },
   {
@@ -32,6 +34,7 @@
       "https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=800"
     ],
     "ingredients": ["Bœuf", "Roquette", "Parmesan", "Truffe", "Citron", "Huile d'olive"],
+    "allergens": ["Lait", "Poisson"],
     "sortOrder": 2
   },
   {
@@ -78,12 +81,14 @@
     "isUnavailable": false,
     "isFeatured": true,
     "isPromoted": false,
+    "isPopular": true,
     "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1612874742237-6526221588e3?w=800",
       "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=800"
     ],
     "ingredients": ["Spaghetti", "Guanciale", "Pecorino romano", "Œufs", "Poivre noir"],
+    "allergens": ["Gluten", "Lait", "Œuf"],
     "sortOrder": 1
   },
   {
@@ -181,6 +186,7 @@
     "isUnavailable": false,
     "isFeatured": true,
     "isPromoted": false,
+    "isPopular": true,
     "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=800"
