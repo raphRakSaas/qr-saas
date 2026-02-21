@@ -3,6 +3,17 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  /* Design tokens — page client Menu QR (design-direction-menu-qr.md) */
+  --menu-bg: #fafaf9;
+  --menu-fg: #1c1c1c;
+  --menu-fg-muted: #525252;
+  --menu-accent: #a16207;
+  --menu-accent-hover: #854d0e;
+  --menu-surface: #ffffff;
+  --menu-border: #e7e5e4;
+  --menu-page-padding: 20px;
+  --menu-radius: 6px;
 }
 
 @theme inline {
@@ -10,6 +21,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-heading-menu, var(--font-geist-sans));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,5 +34,5 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
 }
