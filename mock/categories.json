@@ -1,26 +1,26 @@
 [
   {
-    "id": "burgers",
+    "id": "entrees",
     "restaurantId": "resto-1",
-    "label": "Burgers",
+    "label": "Entrées",
     "sortOrder": 1
   },
   {
-    "id": "tacos",
+    "id": "plats",
     "restaurantId": "resto-1",
-    "label": "Tacos",
+    "label": "Pâtes & plats",
     "sortOrder": 2
-  },
-  {
-    "id": "boissons",
-    "restaurantId": "resto-1",
-    "label": "Boissons",
-    "sortOrder": 3
   },
   {
     "id": "desserts",
     "restaurantId": "resto-1",
     "label": "Desserts",
+    "sortOrder": 3
+  },
+  {
+    "id": "cocktails",
+    "restaurantId": "resto-1",
+    "label": "Cocktails",
     "sortOrder": 4
   }
 ]
