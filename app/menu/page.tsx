@@ -11,6 +11,7 @@ import {
 } from "./icons";
 
 const RESTAURANT_NAME = "Nom du restaurant";
+const RESTAURANT_WHATSAPP_NUMBER = "262692828074"; // sans +, ex: 33612345678
 const STICKY_SCROLL_THRESHOLD = 100;
 
 const CATEGORIES = [
@@ -50,6 +51,43 @@ function formatPrice(price: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(price);
+}
+
+function formatPriceForWhatsApp(price: number): string {
+  return price % 1 === 0 ? `${price}€` : `${price.toFixed(2).replace(".", ",")}€`;
+}
+
+function buildWhatsAppMessage(
+  restaurantName: string,
+  orderTypeLabel: string,
+  cartLines: { name: string; qty: number; price: number }[],
+  total: number,
+  deliveryAddress: string,
+  note: string,
+  customerName: string,
+  estimatedTime: string
+): string {
+  const lines: string[] = [
+    `Commande – ${restaurantName}`,
+    `• Type : ${orderTypeLabel}`,
+    `• Nom : ${customerName.trim()}`,
+    "• Tel : ",
+    `• Heure souhaitée : ${estimatedTime.trim() || "-"}`,
+    "",
+    "Articles :",
+    ...cartLines.map((l) => `• ${l.qty}x ${l.name} — ${formatPriceForWhatsApp(l.price * l.qty)}`),
+    "",
+    `Total estimé : ${formatPriceForWhatsApp(total)}`,
+  ];
+  if (deliveryAddress.trim()) {
+    lines.push("", "Adresse (si livraison) :", deliveryAddress.trim());
+  }
+  lines.push("", "Note :", note.trim() || "-");
+  return lines.join("\n");
+}
+
+function getWhatsAppOrderUrl(phone: string, message: string): string {
+  return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
 }
 
 function CategoryChips({
@@ -95,30 +133,200 @@ const ORDER_TYPES = [
   { id: "livraison", label: "Livraison" },
 ] as const;
 
+const ESTIMATED_TIME_OPTIONS = [
+  { id: "asap", label: "Dès que possible" },
+  { id: "30", label: "Dans 30 min" },
+  { id: "60", label: "Dans 1 h" },
+  { id: "90", label: "Dans 1 h 30" },
+  { id: "custom", label: "Autre (précisez)" },
+] as const;
+
+function ConfirmOrderModal({
+  open,
+  onClose,
+  onSubmit,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (data: { name: string; note: string; estimatedTime: string }) => void;
+}) {
+  const [name, setName] = useState("");
+  const [note, setNote] = useState("");
+  const [estimatedTimeKey, setEstimatedTimeKey] = useState<(typeof ESTIMATED_TIME_OPTIONS)[number]["id"]>("30");
+  const [customTime, setCustomTime] = useState("");
+  const [nameError, setNameError] = useState("");
+
+  const estimatedTimeLabel =
+    estimatedTimeKey === "custom"
+      ? customTime.trim() || "—"
+      : ESTIMATED_TIME_OPTIONS.find((o) => o.id === estimatedTimeKey)?.label ?? "—";
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setNameError("Le nom est obligatoire");
+      return;
+    }
+    setNameError("");
+    onSubmit({
+      name: trimmedName,
+      note: note.trim(),
+      estimatedTime: estimatedTimeKey === "custom" ? customTime.trim() : estimatedTimeLabel,
+    });
+  };
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center p-4"
+      aria-modal="true"
+      aria-labelledby="confirm-order-title"
+      role="dialog"
+    >
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/50"
+        onClick={onClose}
+        aria-label="Fermer"
+      />
+      <div className="relative z-10 w-full max-w-md rounded-2xl bg-[var(--menu-surface)] p-5 shadow-xl">
+        <h2 id="confirm-order-title" className="text-lg font-semibold text-[var(--menu-fg)]">
+          Confirmer la commande
+        </h2>
+        <p className="mt-1 text-sm text-[var(--menu-fg-muted)]">
+          Renseignez vos informations avant d’envoyer sur WhatsApp.
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div>
+            <label htmlFor="confirm-name" className="mb-1 block text-sm font-medium text-[var(--menu-fg)]">
+              Nom <span className="text-red-600">*</span>
+            </label>
+            <input
+              id="confirm-name"
+              type="text"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (nameError) setNameError("");
+              }}
+              placeholder="Votre nom"
+              required
+              className="w-full rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-bg)] px-3 py-2.5 text-sm text-[var(--menu-fg)] placeholder:text-[var(--menu-fg-muted)]"
+              aria-invalid={!!nameError}
+              aria-describedby={nameError ? "confirm-name-error" : undefined}
+            />
+            {nameError && (
+              <p id="confirm-name-error" className="mt-1 text-xs text-red-600">
+                {nameError}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="confirm-time" className="mb-1 block text-sm font-medium text-[var(--menu-fg)]">
+              Heure estimée de prise de commande
+            </label>
+            <select
+              id="confirm-time"
+              value={estimatedTimeKey}
+              onChange={(e) => setEstimatedTimeKey(e.target.value as (typeof ESTIMATED_TIME_OPTIONS)[number]["id"])}
+              className="w-full rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-bg)] px-3 py-2.5 text-sm text-[var(--menu-fg)]"
+            >
+              {ESTIMATED_TIME_OPTIONS.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            {estimatedTimeKey === "custom" && (
+              <input
+                type="time"
+                value={customTime}
+                onChange={(e) => setCustomTime(e.target.value)}
+                className="mt-2 w-full rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-bg)] px-3 py-2.5 text-sm text-[var(--menu-fg)]"
+              />
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="confirm-note" className="mb-1 block text-sm font-medium text-[var(--menu-fg)]">
+              Commentaires (optionnel)
+            </label>
+            <textarea
+              id="confirm-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Précisions, allergies, sans oignons…"
+              rows={2}
+              className="w-full resize-none rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-bg)] px-3 py-2.5 text-sm text-[var(--menu-fg)] placeholder:text-[var(--menu-fg-muted)]"
+            />
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 rounded-[var(--menu-radius)] border border-[var(--menu-border)] py-2.5 text-sm font-medium text-[var(--menu-fg)]"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              className="flex-1 rounded-[var(--menu-radius)] bg-[var(--menu-accent)] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--menu-accent-hover)]"
+            >
+              Envoyer sur WhatsApp
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function CartSheet({
   open,
   onClose,
   cart,
   cartTotal,
   products,
+  restaurantName,
+  whatsappNumber,
   onClear,
   onRemove,
   onAdd,
   formatPriceFn,
+  buildWhatsAppMessageFn,
+  getWhatsAppOrderUrlFn,
 }: {
   open: boolean;
   onClose: () => void;
   cart: Record<string, number>;
   cartTotal: number;
   products: Product[];
+  restaurantName: string;
+  whatsappNumber: string;
   onClear: () => void;
   onRemove: (id: string) => void;
   onAdd: (id: string) => void;
   formatPriceFn: (n: number) => string;
+  buildWhatsAppMessageFn: (
+    restaurantName: string,
+    orderTypeLabel: string,
+    cartLines: { name: string; qty: number; price: number }[],
+    total: number,
+    deliveryAddress: string,
+    note: string,
+    customerName: string,
+    estimatedTime: string
+  ) => string;
+  getWhatsAppOrderUrlFn: (phone: string, message: string) => string;
 }) {
   const [orderType, setOrderType] = useState<(typeof ORDER_TYPES)[number]["id"]>("sur_place");
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [note, setNote] = useState("");
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const cartEntries = products
     .filter((p) => (cart[p.id] ?? 0) > 0)
@@ -239,20 +447,6 @@ function CartSheet({
                     />
                   </div>
                 )}
-
-                <div>
-                  <label htmlFor="cart-note" className="mb-1 block text-sm font-medium text-[var(--menu-fg)]">
-                    Note (optionnel)
-                  </label>
-                  <input
-                    id="cart-note"
-                    type="text"
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder="Sans oignons, etc."
-                    className="w-full rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-bg)] px-3 py-2.5 text-sm text-[var(--menu-fg)] placeholder:text-[var(--menu-fg-muted)]"
-                  />
-                </div>
               </div>
             </>
           )}
@@ -266,6 +460,7 @@ function CartSheet({
             </p>
             <button
               type="button"
+              onClick={() => setShowConfirmModal(true)}
               className="w-full min-h-[44px] rounded-[var(--menu-radius)] bg-[var(--menu-accent)] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--menu-accent-hover)]"
             >
               Commander sur WhatsApp
@@ -273,6 +468,33 @@ function CartSheet({
           </div>
         )}
       </div>
+
+      <ConfirmOrderModal
+        open={showConfirmModal}
+        onClose={() => setShowConfirmModal(false)}
+        onSubmit={({ name, note, estimatedTime }) => {
+          const orderTypeLabel = ORDER_TYPES.find((t) => t.id === orderType)?.label ?? orderType;
+          const cartLines = cartEntries.map(({ product, qty }) => ({
+            name: product.name,
+            qty,
+            price: product.price,
+          }));
+          const message = buildWhatsAppMessageFn(
+            restaurantName,
+            orderTypeLabel,
+            cartLines,
+            cartTotal,
+            deliveryAddress,
+            note,
+            name,
+            estimatedTime
+          );
+          const url = getWhatsAppOrderUrlFn(whatsappNumber, message);
+          setShowConfirmModal(false);
+          onClose();
+          window.location.href = url;
+        }}
+      />
     </div>
   );
 }
@@ -340,7 +562,7 @@ function ProductCard({
 
 export default function MenuClientPage() {
   const [showStickyBar, setShowStickyBar] = useState(false);
-  const [activeCategoryId, setActiveCategoryId] = useState(CATEGORIES[0].id);
+  const [activeCategoryId, setActiveCategoryId] = useState<(typeof CATEGORIES)[number]["id"]>(CATEGORIES[0].id);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const [cart, setCart] = useState<Record<string, number>>({});
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -371,7 +593,7 @@ export default function MenuClientPage() {
   }, []);
 
   const scrollToCategory = useCallback((id: string) => {
-    setActiveCategoryId(id);
+    setActiveCategoryId(id as (typeof CATEGORIES)[number]["id"]);
     const el = sectionRefs.current[id] ?? document.getElementById(`category-${id}`);
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
@@ -550,10 +772,14 @@ export default function MenuClientPage() {
           cart={cart}
           cartTotal={cartTotal}
           products={PRODUCTS}
+          restaurantName={RESTAURANT_NAME}
+          whatsappNumber={RESTAURANT_WHATSAPP_NUMBER}
           onClear={clearCart}
           onRemove={removeFromCart}
           onAdd={addToCart}
           formatPriceFn={formatPrice}
+          buildWhatsAppMessageFn={buildWhatsAppMessage}
+          getWhatsAppOrderUrlFn={getWhatsAppOrderUrl}
         />
       </div>
     </div>
