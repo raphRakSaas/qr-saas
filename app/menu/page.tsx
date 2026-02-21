@@ -475,7 +475,154 @@ function CartSheet({
   );
 }
 
+/** ─── Bouton + rapide (partagé) ─── */
+function AddButton({
+  disabled,
+  quantity,
+  onAdd,
+  onRemove,
+  productName,
+  size = "sm",
+}: {
+  disabled: boolean;
+  quantity: number;
+  onAdd: () => void;
+  onRemove: () => void;
+  productName: string;
+  size?: "sm" | "md";
+}) {
+  const btnCls = size === "sm"
+    ? "h-8 w-8 text-xs"
+    : "h-10 w-10 text-sm";
+
+  if (quantity === 0) {
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onAdd}
+        className={`${btnCls} flex shrink-0 items-center justify-center rounded-full bg-[var(--menu-accent)] text-white shadow-sm transition-colors hover:bg-[var(--menu-accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed`}
+        aria-label={`Ajouter ${productName}`}
+      >
+        <IconPlus />
+      </button>
+    );
+  }
+  return (
+    <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        onClick={onRemove}
+        className={`${btnCls} flex items-center justify-center rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-fg)]`}
+        aria-label={`Retirer ${productName}`}
+      >
+        <IconMinus />
+      </button>
+      <span className="min-w-[1.25rem] text-center text-sm font-semibold text-[var(--menu-fg)]">
+        {quantity}
+      </span>
+      <button
+        type="button"
+        onClick={onAdd}
+        className={`${btnCls} flex items-center justify-center rounded-full bg-[var(--menu-accent)] text-white`}
+        aria-label={`Ajouter ${productName}`}
+      >
+        <IconPlus />
+      </button>
+    </div>
+  );
+}
+
+/** ─── Carte grille (2 colonnes, style Uber Eats) ─── */
 function ProductCard({
+  product,
+  quantity,
+  onAdd,
+  onRemove,
+  onOpenDetail,
+}: {
+  product: Product;
+  quantity: number;
+  onAdd: () => void;
+  onRemove: () => void;
+  onOpenDetail: () => void;
+}) {
+  const isUnavailable = product.unavailable ?? false;
+  const displayPrice = product.promoted && product.promotionPrice != null
+    ? product.promotionPrice
+    : product.price;
+
+  return (
+    <article
+      className={`flex flex-col overflow-hidden rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-surface)] ${isUnavailable ? "opacity-60" : ""}`}
+    >
+      <button
+        type="button"
+        onClick={onOpenDetail}
+        className="relative block w-full text-left"
+      >
+        <div className="relative aspect-square w-full bg-[var(--menu-border)]">
+          {product.images?.[0] ? (
+            <img
+              src={product.images[0]}
+              alt={product.name}
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-xs text-[var(--menu-fg-muted)]">
+              Pas de photo
+            </div>
+          )}
+          {product.promoted && product.promotionPrice != null && (
+            <span className="absolute left-0 top-2 rounded-r-full bg-red-500 px-2 py-0.5 text-[10px] font-semibold text-white shadow">
+              Promo
+            </span>
+          )}
+        </div>
+        <div className="p-2.5">
+          <h3 className="line-clamp-2 text-[13px] font-semibold leading-snug text-[var(--menu-fg)]">
+            {product.name}
+          </h3>
+          <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--menu-fg-muted)]">
+            {product.description}
+          </p>
+          {isUnavailable && (
+            <span className="mt-1 inline-block text-[10px] font-medium text-amber-700">
+              Indisponible
+            </span>
+          )}
+          <div className="mt-2 flex items-center gap-1.5">
+            <span className="text-[13px] font-bold text-[var(--menu-fg)]">
+              {formatPrice(displayPrice)}
+            </span>
+            {product.promoted && product.promotionPrice != null && (
+              <span className="text-[11px] text-[var(--menu-fg-muted)] line-through">
+                {formatPrice(product.price)}
+              </span>
+            )}
+          </div>
+        </div>
+      </button>
+      <div
+        className="flex justify-end px-2.5 pb-2.5"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <AddButton
+          disabled={isUnavailable}
+          quantity={quantity}
+          onAdd={onAdd}
+          onRemove={onRemove}
+          productName={product.name}
+          size="sm"
+        />
+      </div>
+    </article>
+  );
+}
+
+/** ─── Carte "À la une" (scroll horizontal) ─── */
+function FeaturedCard({
   product,
   quantity,
   onAdd,
@@ -491,54 +638,133 @@ function ProductCard({
   const isUnavailable = product.unavailable ?? false;
   return (
     <article
-      className={`flex items-center gap-3 rounded-[var(--menu-radius)] border border-[var(--menu-border)] bg-[var(--menu-surface)] px-3 py-3 transition-opacity ${
-        isUnavailable ? "opacity-60" : ""
-      }`}
+      className="flex w-52 shrink-0 flex-col overflow-hidden rounded-xl border border-[var(--menu-border)] bg-[var(--menu-surface)] shadow-sm"
     >
-      <button
-        type="button"
-        onClick={onOpenDetail}
-        className="min-w-0 flex-1 text-left"
-      >
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="font-semibold text-[var(--menu-fg)]">{product.name}</h3>
-          <span className="shrink-0 text-sm font-medium text-[var(--menu-fg)]">
-            {formatPrice(product.price)}
+      <button type="button" onClick={onOpenDetail} className="relative block text-left">
+        <div className="relative h-36 w-full bg-[var(--menu-border)]">
+          {product.images?.[0] ? (
+            <img
+              src={product.images[0]}
+              alt={product.name}
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-xs text-[var(--menu-fg-muted)]">
+              Pas de photo
+            </div>
+          )}
+          <span className="absolute left-2 top-2 rounded-full bg-[var(--menu-accent)] px-2 py-0.5 text-[10px] font-semibold text-white">
+            ★ À la une
           </span>
         </div>
-        <p className="mt-0.5 truncate text-[13px] leading-snug text-[var(--menu-fg-muted)]">
-          {product.description}
-        </p>
-        {isUnavailable && (
-          <span className="mt-1 inline-block text-xs font-medium text-amber-700">
-            Indisponible
-          </span>
-        )}
+        <div className="p-3">
+          <h3 className="line-clamp-1 text-sm font-semibold text-[var(--menu-fg)]">
+            {product.name}
+          </h3>
+          <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--menu-fg-muted)]">
+            {product.description}
+          </p>
+        </div>
       </button>
-      <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-        <button
-          type="button"
-          disabled={isUnavailable || quantity === 0}
-          onClick={onRemove}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-fg)] transition-colors hover:bg-[var(--menu-border)] disabled:opacity-40 disabled:cursor-not-allowed"
-          aria-label={`Retirer ${product.name}`}
-        >
-          <IconMinus />
-        </button>
-        <span className="min-w-[1.75rem] text-center text-sm font-medium text-[var(--menu-fg)]">
-          {quantity}
+      <div
+        className="flex items-center justify-between px-3 pb-3"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <span className="text-sm font-bold text-[var(--menu-fg)]">
+          {formatPrice(product.price)}
         </span>
-        <button
-          type="button"
+        <AddButton
           disabled={isUnavailable}
-          onClick={onAdd}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-fg)] transition-colors hover:bg-[var(--menu-border)] disabled:opacity-40 disabled:cursor-not-allowed"
-          aria-label={`Ajouter ${product.name}`}
-        >
-          <IconPlus />
-        </button>
+          quantity={quantity}
+          onAdd={onAdd}
+          onRemove={onRemove}
+          productName={product.name}
+          size="sm"
+        />
       </div>
     </article>
+  );
+}
+
+/** ─── Carte "Promo" (scroll horizontal) ─── */
+function PromoCard({
+  product,
+  quantity,
+  onAdd,
+  onRemove,
+  onOpenDetail,
+}: {
+  product: Product;
+  quantity: number;
+  onAdd: () => void;
+  onRemove: () => void;
+  onOpenDetail: () => void;
+}) {
+  const isUnavailable = product.unavailable ?? false;
+  const promoPrice = product.promotionPrice ?? product.price;
+  const discount = Math.round((1 - promoPrice / product.price) * 100);
+
+  return (
+    <article className="flex w-60 shrink-0 flex-col overflow-hidden rounded-xl border border-red-100 bg-[var(--menu-surface)] shadow-sm">
+      <button type="button" onClick={onOpenDetail} className="relative block w-full text-left">
+        <div className="relative h-36 w-full bg-[var(--menu-border)]">
+          {product.images?.[0] ? (
+            <img
+              src={product.images[0]}
+              alt={product.name}
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-xs text-[var(--menu-fg-muted)]">
+              Pas de photo
+            </div>
+          )}
+          <span className="absolute right-2 top-2 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+            -{discount}%
+          </span>
+        </div>
+        <div className="p-3">
+          <h3 className="line-clamp-1 text-sm font-semibold text-[var(--menu-fg)]">
+            {product.name}
+          </h3>
+          <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--menu-fg-muted)]">
+            {product.description}
+          </p>
+          {/* Prix sur une ligne dédiée, jamais écrasés par le bouton */}
+          <div className="mt-2 flex flex-col gap-0.5">
+            <span className="text-sm font-bold text-red-600">{formatPrice(promoPrice)}</span>
+            <span className="text-[11px] text-[var(--menu-fg-muted)] line-through">{formatPrice(product.price)}</span>
+          </div>
+        </div>
+      </button>
+      <div
+        className="mt-auto flex justify-end px-3 pb-3"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <AddButton
+          disabled={isUnavailable}
+          quantity={quantity}
+          onAdd={onAdd}
+          onRemove={onRemove}
+          productName={product.name}
+          size="sm"
+        />
+      </div>
+    </article>
+  );
+}
+
+/** ─── Scroll horizontal partagé ─── */
+function HorizontalScroll({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      className="menu-chips-scroll flex gap-3 overflow-x-auto px-[var(--menu-page-padding)] py-1"
+      style={{ scrollbarWidth: "none" }}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -843,38 +1069,90 @@ export default function MenuClientPage() {
           />
         </div>
 
-        {/* D. Sections produits — une section par catégorie */}
-        <main className="px-[var(--menu-page-padding)] pb-8 pt-6">
-          {CATEGORIES.map((cat) => {
-            const categoryProducts = products.filter((p) => p.categoryId === cat.id);
+        {/* D. Sections produits */}
+        <main className="pb-8 pt-4">
+
+          {/* ── À la une ── */}
+          {(() => {
+            const featured = products.filter((p) => p.featured && !p.unavailable);
+            if (!featured.length) return null;
             return (
-              <section
-                key={cat.id}
-                id={`category-${cat.id}`}
-                className="scroll-mt-[140px] pb-10"
-                ref={(el) => {
-                  sectionRefs.current[cat.id] = el;
-                }}
-              >
-                <h2 className="mb-4 text-lg font-semibold text-[var(--menu-fg)]">
-                  {cat.label}
+              <section className="mb-6">
+                <h2 className="mb-3 px-[var(--menu-page-padding)] text-base font-semibold text-[var(--menu-fg)]">
+                  ★ À la une
                 </h2>
-                <ul className="flex flex-col gap-2">
-                  {categoryProducts.map((product) => (
-                    <li key={product.id}>
-                      <ProductCard
-                        product={product}
-                        quantity={cart[product.id] ?? 0}
-                        onAdd={() => addToCart(product.id)}
-                        onRemove={() => removeFromCart(product.id)}
-                        onOpenDetail={() => setSelectedProductId(product.id)}
-                      />
-                    </li>
+                <HorizontalScroll>
+                  {featured.map((product) => (
+                    <FeaturedCard
+                      key={product.id}
+                      product={product}
+                      quantity={cart[product.id] ?? 0}
+                      onAdd={() => addToCart(product.id)}
+                      onRemove={() => removeFromCart(product.id)}
+                      onOpenDetail={() => setSelectedProductId(product.id)}
+                    />
                   ))}
-                </ul>
+                </HorizontalScroll>
               </section>
             );
-          })}
+          })()}
+
+          {/* ── Offres du moment ── */}
+          {(() => {
+            const promoted = products.filter((p) => p.promoted && !p.unavailable);
+            if (!promoted.length) return null;
+            return (
+              <section className="mb-6">
+                <h2 className="mb-3 px-[var(--menu-page-padding)] text-base font-semibold text-[var(--menu-fg)]">
+                  🏷 Offres du moment
+                </h2>
+                <HorizontalScroll>
+                  {promoted.map((product) => (
+                    <PromoCard
+                      key={product.id}
+                      product={product}
+                      quantity={cart[product.id] ?? 0}
+                      onAdd={() => addToCart(product.id)}
+                      onRemove={() => removeFromCart(product.id)}
+                      onOpenDetail={() => setSelectedProductId(product.id)}
+                    />
+                  ))}
+                </HorizontalScroll>
+              </section>
+            );
+          })()}
+
+          {/* ── Catégories en grille 2 colonnes ── */}
+          <div className="px-[var(--menu-page-padding)]">
+            {CATEGORIES.map((cat) => {
+              const categoryProducts = products.filter((p) => p.categoryId === cat.id);
+              return (
+                <section
+                  key={cat.id}
+                  id={`category-${cat.id}`}
+                  className="scroll-mt-[140px] pb-10"
+                  ref={(el) => { sectionRefs.current[cat.id] = el; }}
+                >
+                  <h2 className="mb-3 text-base font-semibold text-[var(--menu-fg)]">
+                    {cat.label}
+                  </h2>
+                  <ul className="grid grid-cols-2 gap-3">
+                    {categoryProducts.map((product) => (
+                      <li key={product.id}>
+                        <ProductCard
+                          product={product}
+                          quantity={cart[product.id] ?? 0}
+                          onAdd={() => addToCart(product.id)}
+                          onRemove={() => removeFromCart(product.id)}
+                          onOpenDetail={() => setSelectedProductId(product.id)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
         </main>
 
         {/* E. Bottom bar — fixe en bas */}

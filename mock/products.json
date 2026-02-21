@@ -7,6 +7,9 @@
     "description": "Burrata crémeuse, tomates confites, basilic frais, huile d'olive",
     "price": 14,
     "isUnavailable": false,
+    "isFeatured": true,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1608897013039-887f21d8c804?w=800",
       "https://images.unsplash.com/photo-1560180474-e8563fd75bab?w=800"
@@ -22,6 +25,9 @@
     "description": "Tranches de bœuf, roquette, parmesan, copeaux de truffe",
     "price": 16,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=800"
     ],
@@ -36,6 +42,9 @@
     "description": "Pain grillé, tomates fraîches, ail, basilic, huile d'olive",
     "price": 9,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": true,
+    "promotionPrice": 6,
     "images": [
       "https://images.unsplash.com/photo-1572695157366-5e585ab2b69f?w=800"
     ],
@@ -50,6 +59,9 @@
     "description": "Veau poché, sauce thon et câpres, citron",
     "price": 15,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1563227812-0ea4c22e6cc8?w=800"
     ],
@@ -64,6 +76,9 @@
     "description": "Guanciale, pecorino, jaune d'œuf, poivre noir",
     "price": 18,
     "isUnavailable": false,
+    "isFeatured": true,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1612874742237-6526221588e3?w=800",
       "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=800"
@@ -79,6 +94,9 @@
     "description": "Ragù maison longuement mijoté, parmesan",
     "price": 19,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": true,
+    "promotionPrice": 14,
     "images": [
       "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=800"
     ],
@@ -93,6 +111,9 @@
     "description": "Risotto crémeux, cèpes frais, parmesan, persil",
     "price": 22,
     "isUnavailable": false,
+    "isFeatured": true,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1476124369491-e7addf5db371?w=800"
     ],
@@ -107,6 +128,9 @@
     "description": "Sauce tomate pimentée, ail, basilic",
     "price": 15,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?w=800"
     ],
@@ -121,6 +145,9 @@
     "description": "Tranche de jarret de veau braisé, gremolata, polenta",
     "price": 26,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800"
     ],
@@ -135,6 +162,9 @@
     "description": "Escalope de veau, jambon de Parme, sauge, sauce au marsala",
     "price": 24,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800"
     ],
@@ -149,6 +179,9 @@
     "description": "Mascarpone, café, biscuits savoiardi, cacao",
     "price": 9,
     "isUnavailable": false,
+    "isFeatured": true,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=800"
     ],
@@ -163,6 +196,9 @@
     "description": "Crème vanillée, coulis de fruits rouges",
     "price": 8,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1559847844-5315695dadae?w=800"
     ],
@@ -177,6 +213,9 @@
     "description": "Deux cannoli fourrés à la ricotta, éclats de pistache",
     "price": 10,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": true,
+    "promotionPrice": 7,
     "images": [
       "https://images.unsplash.com/photo-1551024601-bec78aea704b?w=800"
     ],
@@ -191,6 +230,9 @@
     "description": "Boule de glace vanille noyée dans un espresso",
     "price": 7,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1546549032-9571cd6b27df?w=800"
     ],
@@ -205,6 +247,9 @@
     "description": "Aperol, prosecco, soda, orange",
     "price": 10,
     "isUnavailable": false,
+    "isFeatured": true,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800"
     ],
@@ -219,6 +264,9 @@
     "description": "Gin, Campari, vermouth rouge, zeste d'orange",
     "price": 12,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": true,
+    "promotionPrice": 9,
     "images": [
       "https://images.unsplash.com/photo-1575023782549-62ca0d244b39?w=800"
     ],
@@ -233,6 +281,9 @@
     "description": "Purée de pêche, prosecco",
     "price": 11,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1470337458703-46ad1756a187?w=800"
     ],
@@ -247,6 +298,9 @@
     "description": "Campari, vermouth rouge, soda",
     "price": 9,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1536935338788-846bb9981813?w=800"
     ],
@@ -261,6 +315,9 @@
     "description": "Limoncello, prosecco, menthe fraîche",
     "price": 10,
     "isUnavailable": false,
+    "isFeatured": false,
+    "isPromoted": false,
+    "promotionPrice": null,
     "images": [
       "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800"
     ],

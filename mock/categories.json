@@ -6,21 +6,21 @@
     "sortOrder": 1
   },
   {
+    "id": "cocktails",
+    "restaurantId": "resto-1",
+    "label": "Cocktails",
+    "sortOrder": 2
+  },
+  {
     "id": "plats",
     "restaurantId": "resto-1",
     "label": "Pâtes & plats",
-    "sortOrder": 2
+    "sortOrder": 3
   },
   {
     "id": "desserts",
     "restaurantId": "resto-1",
     "label": "Desserts",
-    "sortOrder": 3
-  },
-  {
-    "id": "cocktails",
-    "restaurantId": "resto-1",
-    "label": "Cocktails",
     "sortOrder": 4
   }
 ]

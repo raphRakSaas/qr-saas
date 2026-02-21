@@ -38,12 +38,15 @@ export type ProductRow = {
   description: string;
   price: number;
   isUnavailable: boolean;
+  isFeatured: boolean;
+  isPromoted: boolean;
+  promotionPrice: number | null;
   images: string[];
   ingredients: string[];
   sortOrder: number;
 };
 
-// ——— Type utilisé par l’UI (compatible composants existants) ———
+// ——— Type utilisé par l'UI ———
 
 export type Product = {
   id: string;
@@ -52,6 +55,9 @@ export type Product = {
   description: string;
   price: number;
   unavailable?: boolean;
+  featured?: boolean;
+  promoted?: boolean;
+  promotionPrice?: number;
   images?: string[];
   ingredients?: string[];
 };
@@ -64,12 +70,15 @@ function productRowToProduct(row: ProductRow): Product {
     description: row.description,
     price: row.price,
     unavailable: row.isUnavailable,
+    featured: row.isFeatured,
+    promoted: row.isPromoted,
+    promotionPrice: row.promotionPrice ?? undefined,
     images: row.images?.length ? row.images : undefined,
     ingredients: row.ingredients?.length ? row.ingredients : undefined,
   };
 }
 
-// ——— Données exposées (triées, prêtes pour l’affichage) ———
+// ——— Données exposées (triées, prêtes pour l'affichage) ———
 
 export const restaurant: RestaurantRow = restaurantJson as RestaurantRow;
 
