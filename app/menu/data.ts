@@ -11,10 +11,14 @@ import restaurantJson from "../../mock/restaurant.json";
 
 export type ScheduleDay = { day: string; hours: string | null };
 
+export type RestaurantTheme = { accentColor?: string; accentColorHover?: string };
+
 export type RestaurantRow = {
   id: string;
   name: string;
   slug: string;
+  logo?: string;
+  theme?: RestaurantTheme;
   phone: string;
   whatsappNumber: string;
   address: string;
@@ -30,6 +34,7 @@ export type CategoryRow = {
   id: string;
   restaurantId: string;
   label: string;
+  image?: string;
   sortOrder: number;
 };
 
@@ -116,7 +121,7 @@ export async function getMenuData(): Promise<{
   }
   return {
     restaurant,
-    categories: categories.map((c) => ({ id: c.id, label: c.label })),
+    categories: categories.map((c) => ({ id: c.id, label: c.label, image: c.image })),
     products,
   };
 }

@@ -1,26 +1,6 @@
 [
-  {
-    "id": "entrees",
-    "restaurantId": "resto-1",
-    "label": "Entrées",
-    "sortOrder": 1
-  },
-  {
-    "id": "cocktails",
-    "restaurantId": "resto-1",
-    "label": "Cocktails",
-    "sortOrder": 2
-  },
-  {
-    "id": "plats",
-    "restaurantId": "resto-1",
-    "label": "Pâtes & plats",
-    "sortOrder": 3
-  },
-  {
-    "id": "desserts",
-    "restaurantId": "resto-1",
-    "label": "Desserts",
-    "sortOrder": 4
-  }
+  { "id": "entrees", "restaurantId": "resto-1", "label": "Entrées", "sortOrder": 1, "image": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200" },
+  { "id": "cocktails", "restaurantId": "resto-1", "label": "Cocktails", "sortOrder": 2, "image": "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=200" },
+  { "id": "plats", "restaurantId": "resto-1", "label": "Pâtes & plats", "sortOrder": 3, "image": "https://images.unsplash.com/photo-1563379926898-05f4575a45d8?w=200" },
+  { "id": "desserts", "restaurantId": "resto-1", "label": "Desserts", "sortOrder": 4, "image": "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=200" }
 ]

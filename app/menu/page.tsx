@@ -151,7 +151,7 @@ function CategoryChips({
   onSelect,
   className = "",
 }: {
-  categories: readonly { id: string; label: string }[];
+  categories: readonly { id: string; label: string; image?: string }[];
   activeId: string;
   onSelect: (id: string) => void;
   className?: string;
@@ -164,17 +164,30 @@ function CategoryChips({
         WebkitOverflowScrolling: "touch",
       }}
     >
-      {categories.map(({ id, label }) => (
+      {categories.map(({ id, label, image }) => (
         <button
           key={id}
           type="button"
           onClick={() => onSelect(id)}
-          className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+          className={`flex shrink-0 items-center gap-2.5 rounded-full pl-1 pr-4 py-1 text-sm font-medium transition-colors ${
             activeId === id
               ? "bg-[var(--menu-accent)] text-white"
               : "bg-[var(--menu-border)] text-[var(--menu-fg)] hover:bg-[var(--menu-border)]/80"
           }`}
         >
+          <span
+            className={`flex h-8 w-8 shrink-0 overflow-hidden rounded-full ring-2 ${
+              activeId === id ? "bg-white/20 ring-white/30" : "bg-[var(--menu-surface)] ring-[var(--menu-border)]"
+            }`}
+          >
+            {image ? (
+              <img src={image} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <span className={`flex h-full w-full items-center justify-center text-xs font-bold ${activeId === id ? "text-white/90" : "text-[var(--menu-fg-muted)]"}`}>
+                {label.charAt(0)}
+              </span>
+            )}
+          </span>
           {label}
         </button>
       ))}
@@ -1218,7 +1231,11 @@ export default function MenuClientPage() {
   return (
     <div
       className="min-h-screen bg-[var(--menu-bg)] text-[var(--menu-fg)]"
-      style={{ paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))" }}
+      style={{
+        paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))",
+        ...(restaurant.theme?.accentColor && { ["--menu-accent" as string]: restaurant.theme.accentColor }),
+        ...(restaurant.theme?.accentColorHover && { ["--menu-accent-hover" as string]: restaurant.theme.accentColorHover }),
+      }}
     >
       {isOffline && (
         <div className="sticky top-0 z-30 border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
