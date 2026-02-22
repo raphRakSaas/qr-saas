@@ -1,5 +1,11 @@
 import { createClient } from "@/lib/supabase/client";
+import type { Database } from "@/lib/types/database";
 import type { RestaurantRow, Product } from "@/lib/types/menu";
+
+type BusinessRow = Database["public"]["Tables"]["businesses"]["Row"];
+type ScheduleRow = Database["public"]["Tables"]["business_schedules"]["Row"];
+type CategoryRow = Database["public"]["Tables"]["categories"]["Row"];
+type ProductRow = Database["public"]["Tables"]["products"]["Row"];
 
 /**
  * Récupère toutes les données nécessaires à l'affichage d'un menu
@@ -12,13 +18,14 @@ export async function fetchMenuData(slug: string): Promise<{
 }> {
   const supabase = createClient();
 
-  const { data: business, error: bizError } = await supabase
+  const { data, error: bizError } = await supabase
     .from("businesses")
     .select("*")
     .eq("slug", slug)
     .single();
 
-  if (bizError || !business) throw new Error("Menu indisponible");
+  if (bizError || !data) throw new Error("Menu indisponible");
+  const business = data as BusinessRow;
 
   const [schedulesRes, categoriesRes, productsRes] = await Promise.all([
     supabase
@@ -38,9 +45,9 @@ export async function fetchMenuData(slug: string): Promise<{
       .order("sort_order"),
   ]);
 
-  const schedules = schedulesRes.data ?? [];
-  const categories = categoriesRes.data ?? [];
-  const rawProducts = productsRes.data ?? [];
+  const schedules = (schedulesRes.data ?? []) as ScheduleRow[];
+  const categories = (categoriesRes.data ?? []) as CategoryRow[];
+  const rawProducts = (productsRes.data ?? []) as ProductRow[];
 
   const categoryOrderMap = Object.fromEntries(
     categories.map((c, i) => [c.id, i]),
