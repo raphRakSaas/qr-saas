@@ -1367,9 +1367,12 @@ export default function MenuClientPage() {
   const CART_STORAGE_KEY = menuData ? `qr-menu-cart-${menuData.restaurant.id}` : "qr-menu-cart";
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get("slug") ?? undefined;
+
     setLoading(true);
     setError(false);
-    getMenuData()
+    getMenuData(slug)
       .then((data) => {
         setMenuData(data);
         setActiveCategoryId(data.categories[0]?.id ?? "");
